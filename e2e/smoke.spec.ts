@@ -1,17 +1,202 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // 브라우저에서 실제로 눌러 보는 핵심 흐름. 로컬 테스트 DB만 사용한다.
 
-test("대시보드에 데모 데이터와 숫자 카드가 보인다", async ({ page }) => {
+/** 시작 화면에서 새 프로필을 만들고, 코드 안내를 닫은 뒤 프로필 코드를 돌려준다. */
+async function startNewProfile(page: Page): Promise<string> {
   await page.goto("/");
+  await page.getByRole("button", { name: "새로 시작하기" }).click();
+  const notice = page.getByRole("dialog", { name: "내 프로필이 만들어졌어요" });
+  const code = (await notice.locator("code").textContent())!.trim();
+  await notice.getByRole("button", { name: "적어 뒀어요" }).click();
+  await expect(notice).toBeHidden();
   await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /웹앱 기획서비스/ }).first()).toBeVisible();
+  return code;
+}
+
+/** 시작 화면에서 프로필 코드로 프로필을 연다. */
+async function openProfile(page: Page, code: string) {
+  await page.goto("/");
+  await page.getByLabel("프로필 코드").fill(code);
+  await page.getByRole("button", { name: "열기" }).click();
+}
+
+async function createProject(page: Page, title: string) {
+  await page.getByRole("button", { name: "+ 새 프로젝트" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "새 프로젝트" });
+  await dialog.getByLabel("제목").fill(title);
+  await dialog.getByRole("button", { name: "저장" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시보드", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toHaveCount(0);
+
+  await startNewProfile(page);
+  await expect(page.getByText("아직 프로젝트가 없어요.")).toBeVisible();
   await expect(page.getByText("전체 프로젝트")).toBeVisible();
+
+  // 다시 접속해도 같은 프로필이 열려 있다
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
+});
+
+test("새로 시작하면 프로필 코드 안내가 한 번만 뜬다", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "새로 시작하기" }).click();
+  const notice = page.getByRole("dialog", { name: "내 프로필이 만들어졌어요" });
+  await expect(notice.locator("code")).toHaveText(/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
+  await expect(notice).toContainText("잃어버리면 되찾을 수 없어요");
+  await expect(page).toHaveURL("/");
+
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await notice.getByRole("button", { name: "복사" }).click();
+  await expect(notice.getByRole("button", { name: "복사했어요" })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  await expect(notice.locator("code")).toHaveText(copied);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+});
+
+test("다른 기기에서 프로필 코드를 입력하면 같은 프로젝트가 보인다", async ({ browser }, testInfo) => {
+  const a = await browser.newContext({ ...testInfo.project.use });
+  const b = await browser.newContext({ ...testInfo.project.use });
+  try {
+    const pageA = await a.newPage();
+    const pageB = await b.newPage();
+    const title = `함께 볼 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+    const code = await startNewProfile(pageA);
+    await createProject(pageA, title);
+
+    // 소문자, `-` 없이 입력해도 열린다
+    await openProfile(pageB, code.toLowerCase().replaceAll("-", ""));
+    await expect(pageB.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
+    await expect(pageB.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
+
+test("없는 코드나 빈 칸은 안내만 보여 주고 열지 않는다", async ({ page }) => {
+  // Next.js의 화면 전환 안내도 alert 역할이라, 코드 입력 폼 안에서만 찾는다
+  const form = page.locator("form", { has: page.getByLabel("프로필 코드") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "열기" }).click();
+  await expect(form.getByRole("alert")).toHaveText("코드를 입력해 주세요.");
+
+  await openProfile(page, "2222-2222-2222");
+  await expect(form.getByRole("alert")).toHaveText("없는 코드예요. 다시 확인해 주세요.");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
+});
+
+test("내 프로필: 닉네임을 저장하면 헤더에 보이고, 코드를 확인할 수 있다", async ({ page }) => {
+  const code = await startNewProfile(page);
+  const header = page.getByRole("banner");
+  await header.getByRole("link", { name: "내 프로필" }).click();
+  await expect(page.getByRole("heading", { name: "내 프로필", exact: true })).toBeVisible();
+  await expect(page.locator("#profile-code")).toHaveText(code);
+  await expect(page.getByText("잃어버리면 되찾을 수 없어요")).toBeVisible();
+
+  await page.getByLabel("닉네임").fill("  예솔  ");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByText("저장했어요.")).toBeVisible();
+  await expect(header.getByRole("link", { name: "예솔님 · 내 프로필" })).toBeVisible();
+
+  // 비우면 닉네임이 없어진다
+  await page.getByLabel("닉네임").fill("");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(header.getByRole("link", { name: "내 프로필", exact: true })).toBeVisible();
+});
+
+test("프로필이 없으면 헤더에 내 프로필 링크가 없고, 프로필 주소는 시작 화면으로 간다", async ({ page }) => {
+  await page.goto("/profile");
+  await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: /내 프로필/ })).toHaveCount(0);
+});
+
+test("이 기기에서 나가기 → 시작 화면 → 코드로 다시 열면 데이터가 그대로", async ({ page }, testInfo) => {
+  const title = `나갔다 올 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+  const code = await startNewProfile(page);
+  await createProject(page, title);
+
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "이 기기에서 나가기" }).click();
+  const confirm = page.getByRole("dialog", { name: "이 기기에서 나가기" });
+  await expect(confirm).toContainText("프로필 코드를 적어 두셨나요?");
+  // 취소하면 아무것도 바뀌지 않는다
+  await confirm.getByRole("button", { name: "취소" }).click();
+  await expect(page.locator("#profile-code")).toHaveText(code);
+
+  await page.getByRole("button", { name: "이 기기에서 나가기" }).click();
+  await confirm.getByRole("button", { name: "나가기" }).click();
+  await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
+
+  await openProfile(page, code);
+  await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+});
+
+test("다른 프로필로 전환하고, 원래 코드로 돌아오면 원래 데이터가 그대로", async ({ browser, page }, testInfo) => {
+  const other = await browser.newContext({ ...testInfo.project.use });
+  try {
+    const otherPage = await other.newPage();
+    const theirTitle = `상대 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+    const theirCode = await startNewProfile(otherPage);
+    await createProject(otherPage, theirTitle);
+
+    const myTitle = `내 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+    const myCode = await startNewProfile(page);
+    await createProject(page, myTitle);
+
+    await page.goto("/profile");
+    const form = page.locator("form", { has: page.getByLabel("프로필 코드") });
+
+    // 지금 열린 프로필의 코드는 다시 열 필요가 없다
+    // 확인 창을 띄우기 전에 코드부터 확인한다
+    const confirm = page.getByRole("dialog", { name: "다른 프로필 열기" });
+    await form.getByLabel("프로필 코드").fill(myCode);
+    await form.getByRole("button", { name: "열기" }).click();
+    await expect(form.getByRole("alert")).toHaveText("이미 열려 있는 프로필이에요.");
+    await form.getByLabel("프로필 코드").fill("2222-2222-2222");
+    await form.getByRole("button", { name: "열기" }).click();
+    await expect(form.getByRole("alert")).toHaveText("없는 코드예요. 다시 확인해 주세요.");
+    await expect(confirm).toHaveCount(0);
+
+    await form.getByLabel("프로필 코드").fill(theirCode);
+    await form.getByRole("button", { name: "열기" }).click();
+    await expect(confirm).toContainText("돌아올 수 없어요");
+    await confirm.getByRole("button", { name: "열기" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("link", { name: new RegExp(theirTitle) })).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(myTitle) })).toHaveCount(0);
+
+    await page.goto("/profile");
+    await form.getByLabel("프로필 코드").fill(myCode);
+    await form.getByRole("button", { name: "열기" }).click();
+    await confirm.getByRole("button", { name: "열기" }).click();
+    await expect(page.getByRole("link", { name: new RegExp(myTitle) })).toBeVisible();
+  } finally {
+    await other.close();
+  }
+});
+
+test("예시 프로젝트를 불러오면 데모 데이터와 숫자 카드가 보인다", async ({ page }) => {
+  await startNewProfile(page);
+  await page.getByRole("button", { name: "예시 프로젝트 불러오기" }).click();
+  await expect(page.getByRole("link", { name: /웹앱 기획서비스/ }).first()).toBeVisible();
+  await expect(page.getByText("총 3개")).toBeVisible();
+  // 프로젝트가 생기면 버튼은 사라진다
+  await expect(page.getByRole("button", { name: "예시 프로젝트 불러오기" })).toHaveCount(0);
 });
 
 test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async ({ page }, testInfo) => {
   const title = `E2E ${testInfo.project.name} ${Date.now()}`;
-  await page.goto("/");
+  await startNewProfile(page);
 
   // 빈 제목은 거부되고 모달은 열려 있다
   await page.getByRole("button", { name: "+ 새 프로젝트" }).first().click();
@@ -52,16 +237,63 @@ test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async
   await expect(page.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
 });
 
+test("다른 기기(브라우저)의 프로필 프로젝트는 보이지 않는다", async ({ browser }, testInfo) => {
+  const a = await browser.newContext({ ...testInfo.project.use });
+  const b = await browser.newContext({ ...testInfo.project.use });
+  try {
+    const pageA = await a.newPage();
+    const pageB = await b.newPage();
+    const title = `A의 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+
+    await startNewProfile(pageA);
+    await createProject(pageA, title);
+    const href = await pageA.getByRole("link", { name: new RegExp(title) }).getAttribute("href");
+
+    await startNewProfile(pageB);
+    await expect(pageB.getByText("아직 프로젝트가 없어요.")).toBeVisible();
+    await expect(pageB.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
+
+    // 주소를 알아도 B는 A의 프로젝트를 볼 수 없다
+    await pageB.goto(href!);
+    await expect(pageB.getByText("프로젝트를 찾을 수 없어요")).toBeVisible();
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
+
+test("프로필 없이 프로젝트 주소로 들어오면 시작 화면으로 간다", async ({ page }) => {
+  await page.goto("/projects/1");
+  await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
+});
+
 test("없는 프로젝트 주소는 안내 화면을 보여 준다", async ({ page }) => {
+  await startNewProfile(page);
   await page.goto("/projects/99999");
   await expect(page.getByText("프로젝트를 찾을 수 없어요")).toBeVisible();
 });
 
 test("화면이 가로로 넘치지 않는다", async ({ page }) => {
-  for (const path of ["/", "/projects/3"]) {
-    await page.goto(path);
+  const overflow = async (label: string) => {
     await page.waitForLoadState("networkidle");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow, `${path} 가로 넘침`).toBeLessThanOrEqual(0);
-  }
+    const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(px, `${label} 가로 넘침`).toBeLessThanOrEqual(0);
+  };
+
+  await page.goto("/");
+  await overflow("시작 화면");
+
+  await startNewProfile(page);
+  await createProject(page, "아주 긴 프로젝트 제목이 들어가도 화면이 넘치지 않는지 확인합니다");
+  await overflow("대시보드");
+
+  await page.getByRole("link", { name: /아주 긴 프로젝트 제목/ }).click();
+  await expect(page.getByText("프로젝트 진행률")).toBeVisible();
+  await overflow("프로젝트 상세");
+
+  await page.goto("/profile");
+  await page.getByLabel("닉네임").fill("스무 글자를 꽉 채운 아주 긴 닉네임이에");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByText("저장했어요.")).toBeVisible();
+  await overflow("내 프로필");
 });

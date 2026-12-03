@@ -8,12 +8,23 @@ type ConfirmDialogProps = {
   title: string;
   message: string;
   confirmLabel?: string;
+  pendingLabel?: string;
+  /** false면 확인 버튼을 빨간색(삭제) 대신 기본 색으로 보여 준다 */
+  danger?: boolean;
   onConfirm: () => Promise<ActionResult>;
   onClose: () => void;
 };
 
-/** 삭제 전 확인 창. 실패하면 닫히지 않고 오류를 보여 준다. */
-export function ConfirmDialog({ title, message, confirmLabel = "삭제", onConfirm, onClose }: ConfirmDialogProps) {
+/** 되돌리기 어려운 동작(삭제, 프로필 전환 등) 전 확인 창. 실패하면 닫히지 않고 오류를 보여 준다. */
+export function ConfirmDialog({
+  title,
+  message,
+  confirmLabel = "삭제",
+  pendingLabel = "삭제 중…",
+  danger = true,
+  onConfirm,
+  onClose,
+}: ConfirmDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -45,9 +56,11 @@ export function ConfirmDialog({ title, message, confirmLabel = "삭제", onConfi
           onClick={confirm}
           disabled={pending}
           autoFocus
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+          className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+            danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:bg-brand-dark"
+          }`}
         >
-          {pending ? "삭제 중…" : confirmLabel}
+          {pending ? pendingLabel : confirmLabel}
         </button>
       </div>
     </Modal>
