@@ -365,3 +365,40 @@ describe("대시보드 요약", () => {
     expect(projects[1]).toMatchObject({ description: "설명", progress: 33, doneCount: 1, taskCount: 3, status: "in_progress" });
   });
 });
+
+describe("데모 초기화", () => {
+  async function snapshot() {
+    const projects = await store.listProjects();
+    return Promise.all(
+      projects.map(async (p) => {
+        const detail = (await store.getProject(p.id))!;
+        return {
+          title: detail.title,
+          description: detail.description,
+          tasks: detail.tasks.map(({ title, description, status, urgency }) => ({ title, description, status, urgency })),
+        };
+      }),
+    );
+  }
+
+  it("사용자가 바꾼 데이터를 지우고 처음 데모 상태로 되돌린다", async () => {
+    await store.prepare();
+    const demo = await snapshot();
+
+    const added = await store.createProject({ title: "내가 만든 것", description: "" });
+    await store.createTask(added.id, { title: "x", description: "", status: "todo", urgency: "urgent" });
+    const first = (await store.listProjects()).find((p) => p.title === "웹앱 기획서비스")!;
+    await store.updateProject(first.id, { title: "바뀐 제목", description: "" });
+    const last = (await store.listProjects()).at(-1)!;
+    await store.deleteProject(last.id);
+
+    await store.resetToDemo();
+
+    expect(await snapshot()).toEqual(demo);
+  });
+
+  it("테이블이 아직 없어도 초기화할 수 있다", async () => {
+    await store.resetToDemo();
+    expect((await store.listProjects()).map((p) => p.title)).toEqual(["웹앱 기획서비스", "타이포그래피 포스터", "공모전 브랜딩"]);
+  });
+});

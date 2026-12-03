@@ -189,6 +189,21 @@ export function createStore(db: Client) {
       );
     },
 
+    /** 모든 프로젝트·업무를 지우고 데모 데이터로 되돌린다 (npm run db:reset) */
+    async resetToDemo(): Promise<void> {
+      await db.batch(
+        [
+          ...SCHEMA,
+          "DELETE FROM tasks",
+          "DELETE FROM projects",
+          // id 번호도 1부터 다시 시작하게 한다
+          "DELETE FROM sqlite_sequence WHERE name IN ('tasks', 'projects')",
+          ...demoStatements(),
+        ],
+        "write",
+      );
+    },
+
     /** 프로젝트 목록 (최신순, 같은 시각이면 id 내림차순) */
     async listProjects(): Promise<Project[]> {
       const result = await db.execute(
