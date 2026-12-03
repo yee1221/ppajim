@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02, 03
 
-**Status:** ready-for-human
+**Status:** done
 
-- [ ] 미리보기에서 확인
-- [ ] 예솔 확인 후 `main`에 합치고 배포 확인
+- [x] 미리보기에서 확인
+- [x] 예솔 확인 후 `main`에 합치고 배포 확인
