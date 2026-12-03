@@ -115,6 +115,30 @@ function cleanProjectInput(input: ProjectInput): ProjectInput {
   return { title, description };
 }
 
+const STATUS_VALUES: readonly string[] = ["todo", "in_progress", "done"];
+const URGENCY_VALUES: readonly string[] = ["normal", "important", "urgent"];
+
+export function isTaskStatus(value: unknown): value is TaskStatus {
+  return typeof value === "string" && STATUS_VALUES.includes(value);
+}
+
+export function isUrgency(value: unknown): value is Urgency {
+  return typeof value === "string" && URGENCY_VALUES.includes(value);
+}
+
+function cleanTaskInput(input: TaskInput): TaskInput {
+  const title = input.title.trim();
+  const description = input.description.trim();
+  if (!title) throw new ValidationError("업무명을 입력해 주세요.");
+  if (title.length > TITLE_MAX) throw new ValidationError(`업무명은 ${TITLE_MAX}자까지 입력할 수 있어요.`);
+  if (description.length > DESCRIPTION_MAX) {
+    throw new ValidationError(`설명은 ${DESCRIPTION_MAX}자까지 입력할 수 있어요.`);
+  }
+  if (!isTaskStatus(input.status)) throw new ValidationError("진행 상태 값이 올바르지 않아요.");
+  if (!isUrgency(input.urgency)) throw new ValidationError("긴급도 값이 올바르지 않아요.");
+  return { title, description, status: input.status, urgency: input.urgency };
+}
+
 function toProject(row: Record<string, unknown>): Project {
   return {
     id: Number(row.id),
@@ -209,11 +233,29 @@ export function createStore(db: Client) {
     },
 
     async createTask(projectId: number, input: TaskInput): Promise<Task> {
+      const { title, description, status, urgency } = cleanTaskInput(input);
+      // 프로젝트가 있을 때만 넣는다 (외래키 설정에 기대지 않음)
       const result = await db.execute({
-        sql: `INSERT INTO tasks (project_id, title, description, status, urgency) VALUES (?, ?, ?, ?, ?) RETURNING ${TASK_COLUMNS}`,
-        args: [projectId, input.title.trim(), input.description.trim(), input.status, input.urgency],
+        sql: `INSERT INTO tasks (project_id, title, description, status, urgency)
+              SELECT id, ?, ?, ?, ? FROM projects WHERE id = ?
+              RETURNING ${TASK_COLUMNS}`,
+        args: [title, description, status, urgency, projectId],
       });
+      if (result.rows.length === 0) throw new ValidationError("프로젝트를 찾을 수 없어요.");
       return toTask(result.rows[0]);
+    },
+
+    async updateTask(id: number, input: TaskInput): Promise<void> {
+      const { title, description, status, urgency } = cleanTaskInput(input);
+      const result = await db.execute({
+        sql: "UPDATE tasks SET title = ?, description = ?, status = ?, urgency = ? WHERE id = ?",
+        args: [title, description, status, urgency, id],
+      });
+      if (result.rowsAffected === 0) throw new ValidationError("업무를 찾을 수 없어요.");
+    },
+
+    async deleteTask(id: number): Promise<void> {
+      await db.execute({ sql: "DELETE FROM tasks WHERE id = ?", args: [id] });
     },
   };
 }

@@ -203,3 +203,62 @@ describe("프로젝트 수정·삭제", () => {
     expect(await store.listProjects()).toEqual([]);
   });
 });
+
+describe("업무 추가·수정·삭제", () => {
+  let projectId: number;
+  const base = { title: "포스터", description: "", status: "todo" as const, urgency: "normal" as const };
+
+  beforeEach(async () => {
+    await store.prepare();
+    projectId = (await store.createProject({ title: "졸업 전시", description: "" })).id;
+  });
+
+  it("업무를 만들면 프로젝트 상세에 보인다 (앞뒤 공백 제거)", async () => {
+    await store.createTask(projectId, { ...base, title: "  포스터  ", description: " 시안 " });
+    const [task] = (await store.getProject(projectId))!.tasks;
+    expect(task.title).toBe("포스터");
+    expect(task.description).toBe("시안");
+    expect(task.status).toBe("todo");
+    expect(task.urgency).toBe("normal");
+  });
+
+  it("빈 업무명, 길이 초과는 거부한다", async () => {
+    await expect(store.createTask(projectId, { ...base, title: "  " })).rejects.toThrow("업무명을 입력해 주세요");
+    await expect(store.createTask(projectId, { ...base, title: "가".repeat(51) })).rejects.toThrow("50자");
+    await expect(store.createTask(projectId, { ...base, description: "나".repeat(301) })).rejects.toThrow("300자");
+    await expect(store.createTask(projectId, { ...base, title: "가".repeat(50), description: "나".repeat(300) })).resolves.toBeTruthy();
+  });
+
+  it("허용되지 않은 진행 상태나 긴급도는 거부한다", async () => {
+    await expect(store.createTask(projectId, { ...base, status: "finished" as never })).rejects.toThrow("진행 상태");
+    await expect(store.createTask(projectId, { ...base, urgency: "high" as never })).rejects.toThrow("긴급도");
+  });
+
+  it("없는 프로젝트에는 업무를 추가할 수 없다", async () => {
+    await expect(store.createTask(99999, base)).rejects.toThrow("프로젝트를 찾을 수 없어요");
+  });
+
+  it("업무를 수정하면 업무명, 설명, 진행 상태, 긴급도가 모두 바뀐다", async () => {
+    const task = await store.createTask(projectId, base);
+    await store.updateTask(task.id, { title: "포스터 출력", description: "A2", status: "in_progress", urgency: "urgent" });
+    const [updated] = (await store.getProject(projectId))!.tasks;
+    expect(updated).toMatchObject({ id: task.id, title: "포스터 출력", description: "A2", status: "in_progress", urgency: "urgent" });
+  });
+
+  it("수정에도 입력 규칙이 적용되고, 없는 업무는 거부한다", async () => {
+    const task = await store.createTask(projectId, base);
+    await expect(store.updateTask(task.id, { ...base, title: "" })).rejects.toThrow("업무명을 입력해 주세요");
+    await expect(store.updateTask(99999, base)).rejects.toThrow("업무를 찾을 수 없어요");
+    expect((await store.getProject(projectId))!.tasks[0].title).toBe("포스터");
+  });
+
+  it("업무를 삭제하면 목록과 진행률에서 빠진다", async () => {
+    const a = await store.createTask(projectId, { ...base, title: "A", status: "done" });
+    await store.createTask(projectId, { ...base, title: "B" });
+    expect((await store.getProject(projectId))!.progress).toBe(50);
+    await store.deleteTask(a.id);
+    const detail = (await store.getProject(projectId))!;
+    expect(detail.tasks.map((t) => t.title)).toEqual(["B"]);
+    expect(detail.progress).toBe(0);
+  });
+});

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getStore } from "@/lib/db";
-import { ValidationError } from "@/lib/store";
+import { ValidationError, type TaskInput } from "@/lib/store";
 
 /** 모달 폼이 받는 결과. ok가 false면 error를 화면에 보여 준다. */
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -56,4 +56,35 @@ export async function deleteProjectAction(id: number): Promise<ActionResult> {
   // redirect는 내부적으로 예외를 던지므로 run의 try 밖에서 부른다
   if (result.ok) redirect("/");
   return result;
+}
+
+function taskInput(formData: FormData): TaskInput {
+  // 진행 상태·긴급도 값은 store에서 검증한다
+  return {
+    title: text(formData, "title"),
+    description: text(formData, "description"),
+    status: text(formData, "status") as TaskInput["status"],
+    urgency: text(formData, "urgency") as TaskInput["urgency"],
+  };
+}
+
+export async function createTaskAction(projectId: number, formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const store = await getStore();
+    await store.createTask(projectId, taskInput(formData));
+  });
+}
+
+export async function updateTaskAction(taskId: number, formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const store = await getStore();
+    await store.updateTask(taskId, taskInput(formData));
+  });
+}
+
+export async function deleteTaskAction(taskId: number): Promise<ActionResult> {
+  return run(async () => {
+    const store = await getStore();
+    await store.deleteTask(taskId);
+  });
 }
