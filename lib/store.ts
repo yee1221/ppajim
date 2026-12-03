@@ -219,6 +219,8 @@ const OWN_PROJECT_IDS = "SELECT id FROM projects WHERE profile_id = ?";
 /** 프로필 하나 안에서만 프로젝트·업무를 읽고 쓰는 저장소 */
 function createProfileStore(db: Client, profileId: number) {
   return {
+    profileId,
+
     /** 프로젝트 목록 (최신순, 같은 시각이면 id 내림차순) */
     async listProjects(): Promise<Project[]> {
       const result = await db.execute({
@@ -478,6 +480,21 @@ export function createStore(db: Client) {
       });
       if (result.rows.length === 0) throw new ValidationError("프로필을 찾을 수 없어요.");
       return toProfile(result.rows[0]);
+    },
+
+    /** 주인 없는 데이터(어느 프로필에도 속하지 않은 프로젝트) 개수. 프로필 기능 이전에 만든 데이터다. */
+    async countUnowned(): Promise<number> {
+      const result = await db.execute("SELECT COUNT(*) AS n FROM projects WHERE profile_id IS NULL");
+      return Number(result.rows[0].n);
+    },
+
+    /** 주인 없는 프로젝트(와 그 업무)를 모두 이 프로필로 옮긴다. 옮긴 프로젝트 수를 돌려준다. */
+    async claimUnowned(profileId: number): Promise<number> {
+      const result = await db.execute({
+        sql: "UPDATE projects SET profile_id = ? WHERE profile_id IS NULL AND EXISTS (SELECT 1 FROM profiles WHERE id = ?)",
+        args: [profileId, profileId],
+      });
+      return result.rowsAffected;
     },
 
     /** 프로필 하나 안에서만 동작하는 저장소 */

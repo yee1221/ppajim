@@ -61,6 +61,7 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Turso (libSQL) · Vit
 | `npm run build` | 배포용 빌드 |
 | `npm run lint` | 코드 검사 |
 | `npm run db:reset -- <프로필 코드>` | ⚠️ 그 프로필의 데이터만 지우고 데모 데이터로 되돌림 (발표 전 정리용). 다른 프로필은 그대로 |
+| `npm run db:claim-shared [-- <프로필 코드>]` | 프로필 기능 이전에 모두가 함께 쓰던 프로젝트(주인 없는 데이터)를 프로필 하나로 옮김. 코드를 주지 않으면 새 프로필을 만들고 그 코드를 한 번 알려 줌. 다시 실행해도 안전 |
 
 ## 배포 (Vercel)
 
@@ -69,14 +70,17 @@ GitHub 저장소를 Vercel에서 Import하고, **Environment Variables**에 `TUR
 ## 폴더 구조
 
 ```
-app/                 화면 (대시보드 /, 프로젝트 상세 /projects/[id])과 서버 액션
+app/                 화면 (시작·대시보드 /, 프로젝트 상세 /projects/[id], 내 프로필 /profile)과 서버 액션
 components/          모달, 버튼, 배지, 진행률 막대 등 화면 조각
 lib/store.ts         데이터 담당 모듈 — 모든 DB 작업과 계산 규칙 (테스트 대상)
 lib/store.test.ts    테스트
 lib/demo-data.ts     데모 데이터
-scripts/db-reset.ts  데모 초기화 스크립트
-GLOSSARY.md          용어집 (프로젝트, 업무, 진행 상태, 긴급도 …)
-.scratch/ppajim-mvp/ 명세서(spec.md)와 작업 티켓
+lib/profile-code.ts  프로필 코드 만들기·입력 정리
+lib/profile-session.ts  이 기기에서 열린 프로필(쿠키)
+scripts/db-reset.ts  데모 초기화 스크립트 (프로필 하나)
+scripts/db-claim-shared.ts  주인 없는 데이터 옮기기 스크립트
+GLOSSARY.md          용어집 (프로젝트, 업무, 진행 상태, 긴급도, 프로필 …)
+.scratch/             기능별 명세서(spec.md)와 작업 티켓 (ppajim-mvp, profile-code)
 ```
 
 ## 개발 방식

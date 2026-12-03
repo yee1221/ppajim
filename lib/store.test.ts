@@ -70,6 +70,53 @@ describe("스키마 준비", () => {
   });
 });
 
+describe("주인 없는 데이터 옮기기", () => {
+  /** 프로필 기능 이전 버전의 앱이 만든 프로젝트처럼, 어느 프로필에도 속하지 않은 프로젝트를 넣는다 */
+  async function addUnowned(title: string) {
+    const result = await client.execute({ sql: "INSERT INTO projects (title) VALUES (?) RETURNING id", args: [title] });
+    const id = Number(result.rows[0].id);
+    await client.execute({ sql: "INSERT INTO tasks (project_id, title, urgency) VALUES (?, '옛 업무', 'urgent')", args: [id] });
+    return id;
+  }
+
+  it("주인 없는 프로젝트와 업무를 프로필로 옮기고, 옮긴 개수를 돌려준다", async () => {
+    await mine.createProject({ title: "원래 내 것", description: "" });
+    const a = await addUnowned("공용 A");
+    await addUnowned("공용 B");
+
+    expect(await store.claimUnowned(mine.profileId)).toBe(2);
+
+    expect((await mine.listProjects()).map((p) => p.title).sort()).toEqual(["공용 A", "공용 B", "원래 내 것"]);
+    expect((await mine.getProject(a))?.tasks.map((t) => t.title)).toEqual(["옛 업무"]);
+    expect((await mine.getDashboard()).stats.urgentTaskCount).toBe(2);
+  });
+
+  it("다른 프로필의 프로젝트는 옮기지 않는다", async () => {
+    const { profile } = await store.createProfile();
+    const other = store.forProfile(profile.id);
+    await other.createProject({ title: "남의 것", description: "" });
+    await addUnowned("공용");
+
+    await store.claimUnowned(mine.profileId);
+
+    expect((await other.listProjects()).map((p) => p.title)).toEqual(["남의 것"]);
+    expect((await mine.listProjects()).map((p) => p.title)).toEqual(["공용"]);
+  });
+
+  it("옮길 것이 없으면 0이고, 다시 실행해도 안전하다", async () => {
+    expect(await store.claimUnowned(mine.profileId)).toBe(0);
+    await addUnowned("공용");
+    expect(await store.claimUnowned(mine.profileId)).toBe(1);
+    expect(await store.claimUnowned(mine.profileId)).toBe(0);
+  });
+
+  it("주인 없는 데이터가 있는지 알 수 있다", async () => {
+    expect(await store.countUnowned()).toBe(0);
+    await addUnowned("공용");
+    expect(await store.countUnowned()).toBe(1);
+  });
+});
+
 describe("프로필 만들기", () => {
   it("XXXX-XXXX-XXXX 형식의 프로필 코드를 돌려준다", async () => {
     const { code } = await store.createProfile();
