@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/profile-session";
+import { LeaveDeviceButton } from "@/components/leave-device-button";
 import { NicknameForm } from "@/components/nickname-form";
+import { OpenProfileForm } from "@/components/open-profile-form";
 import { ProfileCodeBox } from "@/components/profile-code-box";
 
 export default function ProfilePage() {
@@ -35,6 +37,18 @@ async function ProfileContent() {
       <Section title="내 프로필 코드">
         <p className="text-sm text-zinc-500">다른 기기에서 이 코드를 입력하면 같은 프로젝트를 볼 수 있어요.</p>
         <ProfileCodeBox code={current.code} />
+      </Section>
+      <Section title="다른 프로필 열기">
+        <p className="text-sm text-zinc-500">
+          다른 기기에서 만든 프로필의 코드를 입력하면 이 기기에서 그 프로필이 열려요.
+        </p>
+        <OpenProfileForm confirmSwitch />
+      </Section>
+      <Section title="이 기기에서 나가기">
+        <p className="text-sm text-zinc-500">
+          발표용 노트북이나 학교 PC처럼 다른 사람도 쓰는 기기라면 다 쓴 뒤 나가 주세요. 프로필과 데이터는 지워지지 않아요.
+        </p>
+        <LeaveDeviceButton />
       </Section>
     </div>
   );

@@ -120,6 +120,68 @@ test("프로필이 없으면 헤더에 내 프로필 링크가 없고, 프로필
   await expect(page.getByRole("banner").getByRole("link", { name: /내 프로필/ })).toHaveCount(0);
 });
 
+test("이 기기에서 나가기 → 시작 화면 → 코드로 다시 열면 데이터가 그대로", async ({ page }, testInfo) => {
+  const title = `나갔다 올 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+  const code = await startNewProfile(page);
+  await createProject(page, title);
+
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "이 기기에서 나가기" }).click();
+  const confirm = page.getByRole("dialog", { name: "이 기기에서 나가기" });
+  await expect(confirm).toContainText("프로필 코드를 적어 두셨나요?");
+  // 취소하면 아무것도 바뀌지 않는다
+  await confirm.getByRole("button", { name: "취소" }).click();
+  await expect(page.locator("#profile-code")).toHaveText(code);
+
+  await page.getByRole("button", { name: "이 기기에서 나가기" }).click();
+  await confirm.getByRole("button", { name: "나가기" }).click();
+  await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
+
+  await openProfile(page, code);
+  await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+});
+
+test("다른 프로필로 전환하고, 원래 코드로 돌아오면 원래 데이터가 그대로", async ({ browser, page }, testInfo) => {
+  const other = await browser.newContext({ ...testInfo.project.use });
+  try {
+    const otherPage = await other.newPage();
+    const theirTitle = `상대 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+    const theirCode = await startNewProfile(otherPage);
+    await createProject(otherPage, theirTitle);
+
+    const myTitle = `내 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+    const myCode = await startNewProfile(page);
+    await createProject(page, myTitle);
+
+    await page.goto("/profile");
+    const form = page.locator("form", { has: page.getByLabel("프로필 코드") });
+
+    // 지금 열린 프로필의 코드는 다시 열 필요가 없다
+    await form.getByLabel("프로필 코드").fill(myCode);
+    await form.getByRole("button", { name: "열기" }).click();
+    const confirm = page.getByRole("dialog", { name: "다른 프로필 열기" });
+    await confirm.getByRole("button", { name: "열기" }).click();
+    await expect(confirm.getByRole("alert")).toHaveText("이미 열려 있는 프로필이에요.");
+    await confirm.getByRole("button", { name: "취소" }).click();
+
+    await form.getByLabel("프로필 코드").fill(theirCode);
+    await form.getByRole("button", { name: "열기" }).click();
+    await expect(confirm).toContainText("돌아올 수 없어요");
+    await confirm.getByRole("button", { name: "열기" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("link", { name: new RegExp(theirTitle) })).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(myTitle) })).toHaveCount(0);
+
+    await page.goto("/profile");
+    await form.getByLabel("프로필 코드").fill(myCode);
+    await form.getByRole("button", { name: "열기" }).click();
+    await confirm.getByRole("button", { name: "열기" }).click();
+    await expect(page.getByRole("link", { name: new RegExp(myTitle) })).toBeVisible();
+  } finally {
+    await other.close();
+  }
+});
+
 test("예시 프로젝트를 불러오면 데모 데이터와 숫자 카드가 보인다", async ({ page }) => {
   await startNewProfile(page);
   await page.getByRole("button", { name: "예시 프로젝트 불러오기" }).click();

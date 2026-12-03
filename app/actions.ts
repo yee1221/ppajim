@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getStore } from "@/lib/db";
 import { formatProfileCode, normalizeProfileCode } from "@/lib/profile-code";
-import { getCurrentProfile, rememberProfile } from "@/lib/profile-session";
+import { forgetProfile, getCurrentProfile, rememberProfile } from "@/lib/profile-session";
 import { ValidationError, type ProfileStore, type TaskInput, type TaskStatus, type Urgency } from "@/lib/store";
 
 /** 모달 폼이 받는 결과. ok가 false면 error를 화면에 보여 준다. */
@@ -159,4 +159,13 @@ export async function setNicknameAction(formData: FormData): Promise<ActionResul
     const store = await getStore();
     await store.setNickname(current.profile.id, text(formData, "nickname"));
   });
+}
+
+/** 이 기기에서 나가기: 이 기기와 프로필의 연결만 끊는다. 프로필과 데이터는 그대로다. */
+export async function leaveDeviceAction(): Promise<ActionResult> {
+  const result = await run(async () => {
+    await forgetProfile();
+  });
+  if (result.ok) redirect("/");
+  return result;
 }
