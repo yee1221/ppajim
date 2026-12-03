@@ -174,6 +174,26 @@ export function createStore(db: Client) {
       return toProject(result.rows[0]);
     },
 
+    async updateProject(id: number, input: ProjectInput): Promise<void> {
+      const { title, description } = cleanProjectInput(input);
+      const result = await db.execute({
+        sql: "UPDATE projects SET title = ?, description = ? WHERE id = ?",
+        args: [title, description, id],
+      });
+      if (result.rowsAffected === 0) throw new ValidationError("프로젝트를 찾을 수 없어요.");
+    },
+
+    /** 프로젝트와 그 업무를 한 번에 지운다. 외래키 설정과 관계없이 업무를 먼저 지운다. */
+    async deleteProject(id: number): Promise<void> {
+      await db.batch(
+        [
+          { sql: "DELETE FROM tasks WHERE project_id = ?", args: [id] },
+          { sql: "DELETE FROM projects WHERE id = ?", args: [id] },
+        ],
+        "write",
+      );
+    },
+
     /** 프로젝트 하나와 그 업무 목록(정렬됨), 진행률, 프로젝트 상태. 없으면 null. */
     async getProject(id: number): Promise<ProjectDetail | null> {
       const [projectResult, taskResult] = await db.batch(

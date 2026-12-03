@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getStore } from "@/lib/db";
 import { ValidationError } from "@/lib/store";
 
@@ -34,4 +35,25 @@ export async function createProjectAction(formData: FormData): Promise<ActionRes
       description: text(formData, "description"),
     });
   });
+}
+
+export async function updateProjectAction(id: number, formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const store = await getStore();
+    await store.updateProject(id, {
+      title: text(formData, "title"),
+      description: text(formData, "description"),
+    });
+  });
+}
+
+/** 프로젝트와 그 업무를 지우고 대시보드로 이동한다. */
+export async function deleteProjectAction(id: number): Promise<ActionResult> {
+  const result = await run(async () => {
+    const store = await getStore();
+    await store.deleteProject(id);
+  });
+  // redirect는 내부적으로 예외를 던지므로 run의 try 밖에서 부른다
+  if (result.ok) redirect("/");
+  return result;
 }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getStore } from "@/lib/db";
 import { StatusBadge, UrgencyBadge } from "@/components/badges";
 import { ProgressBar } from "@/components/progress-bar";
+import { ProjectActions } from "@/components/project-actions";
 
 export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   return (
@@ -29,11 +30,14 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <section>
-        <h1 className="text-2xl font-bold text-zinc-900">{project.title}</h1>
-        {project.description && (
-          <p className="mt-1 whitespace-pre-line text-sm text-zinc-500">{project.description}</p>
-        )}
+      <section className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-bold text-zinc-900">{project.title}</h1>
+          {project.description && (
+            <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-500">{project.description}</p>
+          )}
+        </div>
+        <ProjectActions project={project} />
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-white p-5">

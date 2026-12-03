@@ -154,3 +154,52 @@ describe("프로젝트 상세 조회", () => {
     expect(titles).toEqual(["긴급", "중요", "일반1", "일반2", "완료-긴급", "완료-일반"]);
   });
 });
+
+describe("프로젝트 수정·삭제", () => {
+  beforeEach(async () => {
+    await store.prepare();
+  });
+
+  it("수정하면 제목과 설명이 바뀐다 (앞뒤 공백 제거)", async () => {
+    const { id } = await store.createProject({ title: "옛 제목", description: "옛 설명" });
+    await store.updateProject(id, { title: "  새 제목 ", description: " 새 설명 " });
+    const detail = await store.getProject(id);
+    expect(detail?.title).toBe("새 제목");
+    expect(detail?.description).toBe("새 설명");
+  });
+
+  it("수정에도 입력 규칙이 적용되고, 거부되면 바뀌지 않는다", async () => {
+    const { id } = await store.createProject({ title: "제목", description: "" });
+    await expect(store.updateProject(id, { title: " ", description: "" })).rejects.toThrow("제목을 입력해 주세요");
+    await expect(store.updateProject(id, { title: "가".repeat(51), description: "" })).rejects.toThrow("50자");
+    expect((await store.getProject(id))?.title).toBe("제목");
+  });
+
+  it("없는 프로젝트를 수정하면 거부한다", async () => {
+    await expect(store.updateProject(99999, { title: "제목", description: "" })).rejects.toThrow("프로젝트를 찾을 수 없어요");
+  });
+
+  it("삭제하면 그 프로젝트의 업무도 사라지고, 다른 프로젝트의 업무는 남는다", async () => {
+    const target = await store.createProject({ title: "지울 것", description: "" });
+    const keep = await store.createProject({ title: "남길 것", description: "" });
+    await store.createTask(target.id, { title: "A", description: "", status: "todo", urgency: "urgent" });
+    await store.createTask(keep.id, { title: "B", description: "", status: "todo", urgency: "urgent" });
+
+    await store.deleteProject(target.id);
+
+    expect(await store.getProject(target.id)).toBeNull();
+    expect((await store.listProjects()).map((p) => p.id)).not.toContain(target.id);
+    expect((await store.getProject(keep.id))?.tasks.map((t) => t.title)).toEqual(["B"]);
+    // 같은 id로 새 프로젝트가 생겨도 지운 업무가 따라오지 않는다
+    const next = await store.createProject({ title: "새 것", description: "" });
+    expect((await store.getProject(next.id))?.tasks).toEqual([]);
+  });
+
+  it("프로젝트를 모두 지운 뒤 다시 준비해도 데모 데이터가 다시 생기지 않는다", async () => {
+    for (const project of await store.listProjects()) {
+      await store.deleteProject(project.id);
+    }
+    await store.prepare();
+    expect(await store.listProjects()).toEqual([]);
+  });
+});
