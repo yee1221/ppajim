@@ -728,7 +728,7 @@ describe("마감일", () => {
   it("예시 프로젝트는 불러온 날 기준으로 마감일이 들어간다", async () => {
     await dated.loadDemo();
     const byTitle = Object.fromEntries((await dated.listProjects()).map((p) => [p.title, p.dueDate]));
-    expect(byTitle).toEqual({ "웹앱 기획서비스": "2026-12-05", "타이포그래피 포스터": "2026-12-09", "공모전 브랜딩": null });
+    expect(byTitle).toEqual({ "웹앱 기획서비스": "2026-12-05", "타이포그래피 포스터": "2026-12-09", "공모전 브랜딩": "2026-12-18" });
   });
 
   it("마감일 칸이 없는 예전 DB를 준비하면 칸이 추가되고 데이터가 남는다", async () => {

@@ -37,7 +37,17 @@ export function daysUntil(today: string, dueDate: string): number {
   return Math.round((toUtcMs(dueDate) - toUtcMs(today)) / DAY_MS);
 }
 
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+/** 남은 일수 문구: D-5, D-day, 마감 지남 */
+export function dueLabel(daysLeft: number): string {
+  return daysLeft < 0 ? "마감 지남" : daysLeft === 0 ? "D-day" : `D-${daysLeft}`;
+}
+
+/** 그 날짜의 요일 번호 (0 = 일요일) */
+export function weekdayOf(date: string): number {
+  return new Date(toUtcMs(date)).getUTCDay();
+}
+
+export const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** 마감일 표시: "2026-12-08" → "12월 8일 (화)" */
 export function formatDueDate(date: string): string {

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getStore } from "@/lib/db";
+import { formatDueDate } from "@/lib/due-date";
 import { getCurrentProfile } from "@/lib/profile-session";
 import { STATUS_LABEL } from "@/lib/labels";
 import { LoadDemoButton } from "@/components/load-demo-button";
@@ -101,6 +102,9 @@ async function Dashboard({ profileId }: { profileId: number }) {
                 >
                   <div>
                     <h3 className="break-words font-semibold text-zinc-900">{project.title}</h3>
+                    <p className={`mt-1 text-xs ${project.imminent ? "font-semibold text-red-600" : "text-zinc-500"}`}>
+                      {project.dueDate ? `마감 ${formatDueDate(project.dueDate)}` : "마감일 없음"}
+                    </p>
                     {project.description && (
                       <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{project.description}</p>
                     )}

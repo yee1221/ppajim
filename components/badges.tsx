@@ -1,3 +1,4 @@
+import { dueLabel } from "@/lib/due-date";
 import { STATUS_LABEL, URGENCY_LABEL } from "@/lib/labels";
 import type { ProjectSummary, TaskStatus, Urgency } from "@/lib/store";
 
@@ -29,7 +30,7 @@ export function StatusBadge({ status }: { status: TaskStatus }) {
  */
 export function DueBadge({ daysLeft, imminent }: Pick<ProjectSummary, "daysLeft" | "imminent">) {
   if (daysLeft === null) return null;
-  const label = daysLeft < 0 ? "마감 지남" : daysLeft === 0 ? "D-day" : `D-${daysLeft}`;
+  const label = dueLabel(daysLeft);
   const style = imminent ? "bg-red-600 text-white border-red-600" : "bg-zinc-100 text-zinc-600 border-zinc-300";
   return <span className={`${BASE} ${style}`}>{label}</span>;
 }

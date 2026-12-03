@@ -42,6 +42,7 @@ export const DEMO_PROJECTS: DemoProject[] = [
   {
     title: "공모전 브랜딩",
     description: "교내 디자인 공모전 출품",
+    dueInDays: 14,
     tasks: [
       { title: "공모 요강 확인", description: "", status: "todo", urgency: "normal" },
       { title: "로고 아이디어 스케치", description: "", status: "todo", urgency: "normal" },
