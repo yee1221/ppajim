@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
+import { HeaderProfileLink, HeaderTagline } from "@/components/header-profile-link";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,13 +14,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-zinc-50">
         <header className="border-b border-zinc-200 bg-white">
-          <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between px-4 sm:px-6">
+          <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
             <Link href="/" className="text-xl font-extrabold tracking-tight text-title">
               빠짐표
             </Link>
-            <span className="text-xs font-medium tracking-wide text-zinc-500">
-              MY PROJECT SPACE
-            </span>
+            {/* 이 기기의 프로필(쿠키)은 요청 때 읽으므로 Suspense 안에서 읽는다 */}
+            <Suspense fallback={<HeaderTagline />}>
+              <HeaderProfileLink />
+            </Suspense>
           </div>
         </header>
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">

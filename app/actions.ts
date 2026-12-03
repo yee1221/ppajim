@@ -150,3 +150,13 @@ export async function loadDemoAction(): Promise<ActionResult> {
     await store.loadDemo();
   });
 }
+
+/** 내 프로필의 닉네임을 바꾼다. 비우면 닉네임이 없어진다. */
+export async function setNicknameAction(formData: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const current = await getCurrentProfile();
+    if (!current) throw new ValidationError("프로필이 열려 있지 않아요. 처음 화면에서 다시 시작해 주세요.");
+    const store = await getStore();
+    await store.setNickname(current.profile.id, text(formData, "nickname"));
+  });
+}

@@ -1,6 +1,6 @@
 import type { Client, InStatement } from "@libsql/client";
 import { DEMO_PROJECTS } from "./demo-data";
-import { DESCRIPTION_MAX, TITLE_MAX } from "./limits";
+import { DESCRIPTION_MAX, NICKNAME_MAX, TITLE_MAX } from "./limits";
 import { generateProfileCode, hashProfileCode, normalizeProfileCode } from "./profile-code";
 
 /** 진행 상태·긴급도 값의 단일 출처. 화면 순서도 이 순서를 따른다. */
@@ -466,6 +466,18 @@ export function createStore(db: Client) {
         args: [await hashProfileCode(normalized)],
       });
       return result.rows.length === 0 ? null : toProfile(result.rows[0]);
+    },
+
+    /** 닉네임을 바꾼다. 앞뒤 공백을 없애고, 비어 있으면 닉네임을 없앤다. */
+    async setNickname(profileId: number, input: string): Promise<Profile> {
+      const nickname = input.trim();
+      if (nickname.length > NICKNAME_MAX) throw new ValidationError(`닉네임은 ${NICKNAME_MAX}자까지 입력할 수 있어요.`);
+      const result = await db.execute({
+        sql: `UPDATE profiles SET nickname = ? WHERE id = ? RETURNING ${PROFILE_COLUMNS}`,
+        args: [nickname || null, profileId],
+      });
+      if (result.rows.length === 0) throw new ValidationError("프로필을 찾을 수 없어요.");
+      return toProfile(result.rows[0]);
     },
 
     /** 프로필 하나 안에서만 동작하는 저장소 */

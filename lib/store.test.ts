@@ -137,6 +137,40 @@ describe("코드로 프로필 찾기", () => {
   });
 });
 
+describe("닉네임", () => {
+  let code: string;
+  let profileId: number;
+
+  beforeEach(async () => {
+    const created = await store.createProfile();
+    code = created.code;
+    profileId = created.profile.id;
+  });
+
+  it("앞뒤 공백을 없애고 저장하며, 코드로 찾을 때도 함께 온다", async () => {
+    expect((await store.setNickname(profileId, "  예솔 ")).nickname).toBe("예솔");
+    expect((await store.findProfileByCode(code))?.nickname).toBe("예솔");
+  });
+
+  it("비우거나 공백뿐이면 닉네임이 없어진다", async () => {
+    await store.setNickname(profileId, "예솔");
+    expect((await store.setNickname(profileId, "   ")).nickname).toBeNull();
+    expect((await store.findProfileByCode(code))?.nickname).toBeNull();
+  });
+
+  it("20자까지 허용하고 넘으면 거부하며, 거부되면 바뀌지 않는다", async () => {
+    await expect(store.setNickname(profileId, "가".repeat(20))).resolves.toMatchObject({ nickname: "가".repeat(20) });
+    await expect(store.setNickname(profileId, "나".repeat(21))).rejects.toThrow("20자");
+    expect((await store.findProfileByCode(code))?.nickname).toBe("가".repeat(20));
+  });
+
+  it("다른 프로필의 닉네임은 바뀌지 않는다", async () => {
+    const other = await store.createProfile();
+    await store.setNickname(profileId, "예솔");
+    expect((await store.findProfileByCode(other.code))?.nickname).toBeNull();
+  });
+});
+
 describe("프로필 분리", () => {
   let other: ProfileStore;
   let theirs: number;

@@ -95,6 +95,31 @@ test("없는 코드나 빈 칸은 안내만 보여 주고 열지 않는다", asy
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
 });
 
+test("내 프로필: 닉네임을 저장하면 헤더에 보이고, 코드를 확인할 수 있다", async ({ page }) => {
+  const code = await startNewProfile(page);
+  const header = page.getByRole("banner");
+  await header.getByRole("link", { name: "내 프로필" }).click();
+  await expect(page.getByRole("heading", { name: "내 프로필", exact: true })).toBeVisible();
+  await expect(page.locator("#profile-code")).toHaveText(code);
+  await expect(page.getByText("잃어버리면 되찾을 수 없어요")).toBeVisible();
+
+  await page.getByLabel("닉네임").fill("  예솔  ");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByText("저장했어요.")).toBeVisible();
+  await expect(header.getByRole("link", { name: "예솔님 · 내 프로필" })).toBeVisible();
+
+  // 비우면 닉네임이 없어진다
+  await page.getByLabel("닉네임").fill("");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(header.getByRole("link", { name: "내 프로필", exact: true })).toBeVisible();
+});
+
+test("프로필이 없으면 헤더에 내 프로필 링크가 없고, 프로필 주소는 시작 화면으로 간다", async ({ page }) => {
+  await page.goto("/profile");
+  await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: /내 프로필/ })).toHaveCount(0);
+});
+
 test("예시 프로젝트를 불러오면 데모 데이터와 숫자 카드가 보인다", async ({ page }) => {
   await startNewProfile(page);
   await page.getByRole("button", { name: "예시 프로젝트 불러오기" }).click();
@@ -200,4 +225,10 @@ test("화면이 가로로 넘치지 않는다", async ({ page }) => {
   await page.getByRole("link", { name: /아주 긴 프로젝트 제목/ }).click();
   await expect(page.getByText("프로젝트 진행률")).toBeVisible();
   await overflow("프로젝트 상세");
+
+  await page.goto("/profile");
+  await page.getByLabel("닉네임").fill("스무 글자를 꽉 채운 아주 긴 닉네임이에");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByText("저장했어요.")).toBeVisible();
+  await overflow("내 프로필");
 });
