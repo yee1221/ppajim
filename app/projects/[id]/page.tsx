@@ -33,7 +33,7 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
     <>
       <section className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="break-words text-2xl font-bold text-zinc-900">{project.title}</h1>
+          <h1 className="break-words text-2xl font-bold text-title">{project.title}</h1>
           {project.description && (
             <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-500">{project.description}</p>
           )}

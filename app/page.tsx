@@ -12,7 +12,7 @@ export default function DashboardPage() {
       <section className="flex items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold tracking-wider text-zinc-500">프로젝트 대시보드</p>
-          <h1 className="mt-1 text-2xl font-bold text-zinc-900">나의 프로젝트</h1>
+          <h1 className="mt-1 text-2xl font-bold text-title">나의 프로젝트</h1>
           <p className="mt-1 text-sm text-zinc-500">프로젝트별 진행 상황을 한눈에 관리해 보세요.</p>
         </div>
         <NewProjectButton />
