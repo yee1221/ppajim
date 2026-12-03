@@ -157,12 +157,15 @@ test("다른 프로필로 전환하고, 원래 코드로 돌아오면 원래 데
     const form = page.locator("form", { has: page.getByLabel("프로필 코드") });
 
     // 지금 열린 프로필의 코드는 다시 열 필요가 없다
+    // 확인 창을 띄우기 전에 코드부터 확인한다
+    const confirm = page.getByRole("dialog", { name: "다른 프로필 열기" });
     await form.getByLabel("프로필 코드").fill(myCode);
     await form.getByRole("button", { name: "열기" }).click();
-    const confirm = page.getByRole("dialog", { name: "다른 프로필 열기" });
-    await confirm.getByRole("button", { name: "열기" }).click();
-    await expect(confirm.getByRole("alert")).toHaveText("이미 열려 있는 프로필이에요.");
-    await confirm.getByRole("button", { name: "취소" }).click();
+    await expect(form.getByRole("alert")).toHaveText("이미 열려 있는 프로필이에요.");
+    await form.getByLabel("프로필 코드").fill("2222-2222-2222");
+    await form.getByRole("button", { name: "열기" }).click();
+    await expect(form.getByRole("alert")).toHaveText("없는 코드예요. 다시 확인해 주세요.");
+    await expect(confirm).toHaveCount(0);
 
     await form.getByLabel("프로필 코드").fill(theirCode);
     await form.getByRole("button", { name: "열기" }).click();

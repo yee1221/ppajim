@@ -219,7 +219,17 @@ const OWN_PROJECT_IDS = "SELECT id FROM projects WHERE profile_id = ?";
 /** 프로필 하나 안에서만 프로젝트·업무를 읽고 쓰는 저장소 */
 function createProfileStore(db: Client, profileId: number) {
   return {
-    profileId,
+    /** 닉네임을 바꾼다. 앞뒤 공백을 없애고, 비어 있으면 닉네임을 없앤다. */
+    async setNickname(input: string): Promise<Profile> {
+      const nickname = input.trim();
+      if (nickname.length > NICKNAME_MAX) throw new ValidationError(`닉네임은 ${NICKNAME_MAX}자까지 입력할 수 있어요.`);
+      const result = await db.execute({
+        sql: `UPDATE profiles SET nickname = ? WHERE id = ? RETURNING ${PROFILE_COLUMNS}`,
+        args: [nickname || null, profileId],
+      });
+      if (result.rows.length === 0) throw new ValidationError("프로필을 찾을 수 없어요.");
+      return toProfile(result.rows[0]);
+    },
 
     /** 프로젝트 목록 (최신순, 같은 시각이면 id 내림차순) */
     async listProjects(): Promise<Project[]> {
@@ -468,18 +478,6 @@ export function createStore(db: Client) {
         args: [await hashProfileCode(normalized)],
       });
       return result.rows.length === 0 ? null : toProfile(result.rows[0]);
-    },
-
-    /** 닉네임을 바꾼다. 앞뒤 공백을 없애고, 비어 있으면 닉네임을 없앤다. */
-    async setNickname(profileId: number, input: string): Promise<Profile> {
-      const nickname = input.trim();
-      if (nickname.length > NICKNAME_MAX) throw new ValidationError(`닉네임은 ${NICKNAME_MAX}자까지 입력할 수 있어요.`);
-      const result = await db.execute({
-        sql: `UPDATE profiles SET nickname = ? WHERE id = ? RETURNING ${PROFILE_COLUMNS}`,
-        args: [nickname || null, profileId],
-      });
-      if (result.rows.length === 0) throw new ValidationError("프로필을 찾을 수 없어요.");
-      return toProfile(result.rows[0]);
     },
 
     /** 주인 없는 데이터(어느 프로필에도 속하지 않은 프로젝트) 개수. 프로필 기능 이전에 만든 데이터다. */

@@ -9,6 +9,8 @@ type ConfirmDialogProps = {
   message: string;
   confirmLabel?: string;
   pendingLabel?: string;
+  /** false면 확인 버튼을 빨간색(삭제) 대신 기본 색으로 보여 준다 */
+  danger?: boolean;
   onConfirm: () => Promise<ActionResult>;
   onClose: () => void;
 };
@@ -19,6 +21,7 @@ export function ConfirmDialog({
   message,
   confirmLabel = "삭제",
   pendingLabel = "삭제 중…",
+  danger = true,
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
@@ -53,7 +56,9 @@ export function ConfirmDialog({
           onClick={confirm}
           disabled={pending}
           autoFocus
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+          className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+            danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:bg-brand-dark"
+          }`}
         >
           {pending ? pendingLabel : confirmLabel}
         </button>

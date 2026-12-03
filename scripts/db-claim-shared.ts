@@ -12,19 +12,19 @@ async function main() {
     const store = createStore(client);
     await store.prepare();
 
-    const unowned = await store.countUnowned();
-    if (unowned === 0) {
+    const profile = code ? await store.findProfileByCode(code) : null;
+    if (code && !profile) {
+      console.error("❌ 없는 프로필 코드예요. 코드를 다시 확인해 주세요.");
+      process.exitCode = 1;
+      return;
+    }
+
+    if ((await store.countUnowned()) === 0) {
       console.log("✅ 옮길 데이터가 없어요. 모든 프로젝트가 이미 프로필에 속해 있어요.");
       return;
     }
 
-    if (code) {
-      const profile = await store.findProfileByCode(code);
-      if (!profile) {
-        console.error("❌ 없는 프로필 코드예요. 코드를 다시 확인해 주세요.");
-        process.exitCode = 1;
-        return;
-      }
+    if (profile) {
       const moved = await store.claimUnowned(profile.id);
       console.log(`✅ 프로젝트 ${moved}개를 그 프로필로 옮겼어요.`);
       return;

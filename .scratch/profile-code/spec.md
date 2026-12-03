@@ -106,7 +106,7 @@ Status: ready-for-agent
 
 ### 스키마 변경 (추가만 한다)
 
-- 새 테이블 `profiles`: `id`, `code_hash`(UNIQUE), `nickname`(NULL 가능), `created_at`.
+- 새 테이블 `profiles`: `id`, `code_hash`(UNIQUE), `nickname`(NULL 가능), `demo_token`(NULL 가능), `created_at`. `demo_token`은 예시 프로젝트 불러오기가 두 번 실행되지 않게 하는 표식이다(구현 중 추가).
 - `projects`에 `profile_id` 칸을 **추가**한다(NULL 허용). SQLite는 `ADD COLUMN IF NOT EXISTS`가 없으므로, 테이블 정보를 확인한 뒤 없을 때만 추가한다. 여러 서버가 동시에 추가를 시도해 "이미 있는 칸" 오류가 나면 성공으로 본다.
 - `projects(profile_id)` 인덱스를 추가한다.
 - 업무는 프로젝트를 통해 프로필에 속하므로 `tasks`는 바꾸지 않는다.

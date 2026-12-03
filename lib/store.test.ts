@@ -6,12 +6,14 @@ let client: Client;
 let store: Store;
 /** 테스트 대부분은 프로필 하나 안에서 동작한다 */
 let mine: ProfileStore;
+let mineId: number;
 
 beforeEach(async () => {
   client = createClient({ url: ":memory:" });
   store = createStore(client);
   await store.prepare();
   const { profile } = await store.createProfile();
+  mineId = profile.id;
   mine = store.forProfile(profile.id);
 });
 
@@ -84,7 +86,7 @@ describe("주인 없는 데이터 옮기기", () => {
     const a = await addUnowned("공용 A");
     await addUnowned("공용 B");
 
-    expect(await store.claimUnowned(mine.profileId)).toBe(2);
+    expect(await store.claimUnowned(mineId)).toBe(2);
 
     expect((await mine.listProjects()).map((p) => p.title).sort()).toEqual(["공용 A", "공용 B", "원래 내 것"]);
     expect((await mine.getProject(a))?.tasks.map((t) => t.title)).toEqual(["옛 업무"]);
@@ -97,17 +99,17 @@ describe("주인 없는 데이터 옮기기", () => {
     await other.createProject({ title: "남의 것", description: "" });
     await addUnowned("공용");
 
-    await store.claimUnowned(mine.profileId);
+    await store.claimUnowned(mineId);
 
     expect((await other.listProjects()).map((p) => p.title)).toEqual(["남의 것"]);
     expect((await mine.listProjects()).map((p) => p.title)).toEqual(["공용"]);
   });
 
   it("옮길 것이 없으면 0이고, 다시 실행해도 안전하다", async () => {
-    expect(await store.claimUnowned(mine.profileId)).toBe(0);
+    expect(await store.claimUnowned(mineId)).toBe(0);
     await addUnowned("공용");
-    expect(await store.claimUnowned(mine.profileId)).toBe(1);
-    expect(await store.claimUnowned(mine.profileId)).toBe(0);
+    expect(await store.claimUnowned(mineId)).toBe(1);
+    expect(await store.claimUnowned(mineId)).toBe(0);
   });
 
   it("주인 없는 데이터가 있는지 알 수 있다", async () => {
@@ -195,25 +197,25 @@ describe("닉네임", () => {
   });
 
   it("앞뒤 공백을 없애고 저장하며, 코드로 찾을 때도 함께 온다", async () => {
-    expect((await store.setNickname(profileId, "  예솔 ")).nickname).toBe("예솔");
+    expect((await store.forProfile(profileId).setNickname("  예솔 ")).nickname).toBe("예솔");
     expect((await store.findProfileByCode(code))?.nickname).toBe("예솔");
   });
 
   it("비우거나 공백뿐이면 닉네임이 없어진다", async () => {
-    await store.setNickname(profileId, "예솔");
-    expect((await store.setNickname(profileId, "   ")).nickname).toBeNull();
+    await store.forProfile(profileId).setNickname("예솔");
+    expect((await store.forProfile(profileId).setNickname("   ")).nickname).toBeNull();
     expect((await store.findProfileByCode(code))?.nickname).toBeNull();
   });
 
   it("20자까지 허용하고 넘으면 거부하며, 거부되면 바뀌지 않는다", async () => {
-    await expect(store.setNickname(profileId, "가".repeat(20))).resolves.toMatchObject({ nickname: "가".repeat(20) });
-    await expect(store.setNickname(profileId, "나".repeat(21))).rejects.toThrow("20자");
+    await expect(store.forProfile(profileId).setNickname("가".repeat(20))).resolves.toMatchObject({ nickname: "가".repeat(20) });
+    await expect(store.forProfile(profileId).setNickname("나".repeat(21))).rejects.toThrow("20자");
     expect((await store.findProfileByCode(code))?.nickname).toBe("가".repeat(20));
   });
 
   it("다른 프로필의 닉네임은 바뀌지 않는다", async () => {
     const other = await store.createProfile();
-    await store.setNickname(profileId, "예솔");
+    await store.forProfile(profileId).setNickname("예솔");
     expect((await store.findProfileByCode(other.code))?.nickname).toBeNull();
   });
 });

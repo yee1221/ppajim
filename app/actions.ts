@@ -36,6 +36,17 @@ async function profileStore(): Promise<ProfileStore> {
   return (await getStore()).forProfile(current.profile.id);
 }
 
+/** 입력한 코드로 열 수 있는 프로필을 찾는다. 빈 칸, 없는 코드, 이미 열린 프로필이면 화면에 보여 줄 오류를 던진다. */
+async function findProfileToOpen(formData: FormData) {
+  const typed = text(formData, "code");
+  if (!typed.trim()) throw new ValidationError("코드를 입력해 주세요.");
+  const profile = await (await getStore()).findProfileByCode(typed);
+  if (!profile) throw new ValidationError("없는 코드예요. 다시 확인해 주세요.");
+  const current = await getCurrentProfile();
+  if (current?.profile.id === profile.id) throw new ValidationError("이미 열려 있는 프로필이에요.");
+  return formatProfileCode(normalizeProfileCode(typed)!);
+}
+
 /** 새 프로필을 만들어 이 기기에서 열고 대시보드로 이동한다. */
 export async function startNewProfileAction(): Promise<ActionResult> {
   const result = await run(async () => {
@@ -54,17 +65,22 @@ export async function startNewProfileAction(): Promise<ActionResult> {
  */
 export async function openProfileAction(formData: FormData): Promise<ActionResult> {
   const result = await run(async () => {
-    const typed = text(formData, "code");
-    if (!typed.trim()) throw new ValidationError("코드를 입력해 주세요.");
-    const store = await getStore();
-    const profile = await store.findProfileByCode(typed);
-    if (!profile) throw new ValidationError("없는 코드예요. 다시 확인해 주세요.");
-    const current = await getCurrentProfile();
-    if (current?.profile.id === profile.id) throw new ValidationError("이미 열려 있는 프로필이에요.");
-    await rememberProfile(formatProfileCode(normalizeProfileCode(typed)!));
+    await rememberProfile(await findProfileToOpen(formData));
   });
   if (result.ok) redirect("/");
   return result;
+}
+
+/** 프로필 열기 전 확인: 아무것도 바꾸지 않고, 그 코드로 열 수 있는지만 알려 준다. */
+export async function checkProfileCodeAction(formData: FormData): Promise<ActionResult> {
+  try {
+    await findProfileToOpen(formData);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ValidationError) return { ok: false, error: error.message };
+    console.error(error);
+    return { ok: false, error: "확인하지 못했어요. 잠시 후 다시 시도해 주세요." };
+  }
 }
 
 export async function createProjectAction(formData: FormData): Promise<ActionResult> {
@@ -154,10 +170,8 @@ export async function loadDemoAction(): Promise<ActionResult> {
 /** 내 프로필의 닉네임을 바꾼다. 비우면 닉네임이 없어진다. */
 export async function setNicknameAction(formData: FormData): Promise<ActionResult> {
   return run(async () => {
-    const current = await getCurrentProfile();
-    if (!current) throw new ValidationError("프로필이 열려 있지 않아요. 처음 화면에서 다시 시작해 주세요.");
-    const store = await getStore();
-    await store.setNickname(current.profile.id, text(formData, "nickname"));
+    const store = await profileStore();
+    await store.setNickname(text(formData, "nickname"));
   });
 }
 
