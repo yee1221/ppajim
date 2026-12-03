@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getStore } from "@/lib/db";
-import { ValidationError, type TaskInput, type TaskStatus, type Urgency } from "@/lib/store";
+import { getCurrentProfile, rememberProfile } from "@/lib/profile-session";
+import { ValidationError, type ProfileStore, type TaskInput, type TaskStatus, type Urgency } from "@/lib/store";
 
 /** 모달 폼이 받는 결과. ok가 false면 error를 화면에 보여 준다. */
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -27,9 +28,27 @@ async function run(work: () => Promise<unknown>): Promise<ActionResult> {
   return { ok: true };
 }
 
+/** 이 기기에서 열린 프로필의 저장소. 프로필이 없으면 화면에 보여 줄 오류를 던진다. */
+async function profileStore(): Promise<ProfileStore> {
+  const current = await getCurrentProfile();
+  if (!current) throw new ValidationError("프로필이 열려 있지 않아요. 처음 화면에서 다시 시작해 주세요.");
+  return (await getStore()).forProfile(current.profile.id);
+}
+
+/** 새 프로필을 만들어 이 기기에서 열고 대시보드로 이동한다. */
+export async function startNewProfileAction(): Promise<ActionResult> {
+  const result = await run(async () => {
+    const store = await getStore();
+    const { code } = await store.createProfile();
+    await rememberProfile(code);
+  });
+  if (result.ok) redirect("/");
+  return result;
+}
+
 export async function createProjectAction(formData: FormData): Promise<ActionResult> {
   return run(async () => {
-    const store = await getStore();
+    const store = await profileStore();
     await store.createProject({
       title: text(formData, "title"),
       description: text(formData, "description"),
@@ -39,7 +58,7 @@ export async function createProjectAction(formData: FormData): Promise<ActionRes
 
 export async function updateProjectAction(id: number, formData: FormData): Promise<ActionResult> {
   return run(async () => {
-    const store = await getStore();
+    const store = await profileStore();
     await store.updateProject(id, {
       title: text(formData, "title"),
       description: text(formData, "description"),
@@ -50,7 +69,7 @@ export async function updateProjectAction(id: number, formData: FormData): Promi
 /** 프로젝트와 그 업무를 지우고 대시보드로 이동한다. */
 export async function deleteProjectAction(id: number): Promise<ActionResult> {
   const result = await run(async () => {
-    const store = await getStore();
+    const store = await profileStore();
     await store.deleteProject(id);
   });
   // redirect는 내부적으로 예외를 던지므로 run의 try 밖에서 부른다
@@ -70,35 +89,35 @@ function taskInput(formData: FormData): TaskInput {
 
 export async function createTaskAction(projectId: number, formData: FormData): Promise<ActionResult> {
   return run(async () => {
-    const store = await getStore();
+    const store = await profileStore();
     await store.createTask(projectId, taskInput(formData));
   });
 }
 
 export async function updateTaskAction(taskId: number, formData: FormData): Promise<ActionResult> {
   return run(async () => {
-    const store = await getStore();
+    const store = await profileStore();
     await store.updateTask(taskId, taskInput(formData));
   });
 }
 
 export async function deleteTaskAction(taskId: number): Promise<ActionResult> {
   return run(async () => {
-    const store = await getStore();
+    const store = await profileStore();
     await store.deleteTask(taskId);
   });
 }
 
 export async function setTaskStatusAction(taskId: number, status: TaskStatus): Promise<ActionResult> {
   return run(async () => {
-    const store = await getStore();
+    const store = await profileStore();
     await store.setTaskStatus(taskId, status);
   });
 }
 
 export async function setTaskUrgencyAction(taskId: number, urgency: Urgency): Promise<ActionResult> {
   return run(async () => {
-    const store = await getStore();
+    const store = await profileStore();
     await store.setTaskUrgency(taskId, urgency);
   });
 }

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getStore } from "@/lib/db";
+import { getCurrentProfile } from "@/lib/profile-session";
 import { AddTaskButton } from "@/components/add-task-button";
 import { TaskItem } from "@/components/task-item";
 import { ProgressBar } from "@/components/progress-bar";
@@ -13,7 +14,7 @@ export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
       <Link href="/" className="text-sm text-zinc-500 hover:text-brand">
         ← 프로젝트 목록
       </Link>
-      {/* 주소(params)와 DB는 요청 때 읽으므로 Suspense 안에서 읽는다 (cacheComponents) */}
+      {/* 주소(params), 쿠키, DB는 요청 때 읽으므로 Suspense 안에서 읽는다 (cacheComponents) */}
       <Suspense fallback={<p className="text-sm text-zinc-400">불러오는 중…</p>}>
         <ProjectDetail params={params} />
       </Suspense>
@@ -23,9 +24,13 @@ export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
 
 async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // 프로필이 없으면 시작 화면으로 보낸다
+  const current = await getCurrentProfile();
+  if (!current) redirect("/");
   // 숫자가 아닌 주소(예: /projects/abc)는 없는 프로젝트로 본다
   if (!/^\d+$/.test(id)) notFound();
-  const store = await getStore();
+  // 다른 프로필의 프로젝트도 없는 프로젝트로 본다
+  const store = (await getStore()).forProfile(current.profile.id);
   const project = await store.getProject(Number(id));
   if (!project) notFound();
 
