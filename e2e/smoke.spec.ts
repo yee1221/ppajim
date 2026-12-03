@@ -29,6 +29,80 @@ async function createProject(page: Page, title: string) {
   await expect(dialog).toBeHidden();
 }
 
+/** 한국 날짜로 오늘부터 days일 뒤 (YYYY-MM-DD) */
+function seoulDatePlus(days: number): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+test("마감일을 넣으면 D-day 배지가 보이고, 지우면 사라진다", async ({ page }, testInfo) => {
+  const title = `마감 있는 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+  await startNewProfile(page);
+  await page.getByRole("button", { name: "+ 새 프로젝트" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "새 프로젝트" });
+  await dialog.getByLabel("제목").fill(title);
+  await dialog.getByRole("button", { name: "내일" }).click();
+  await expect(dialog.locator('input[name="dueDate"]')).toHaveValue(seoulDatePlus(1));
+  await dialog.getByRole("button", { name: "저장" }).click();
+  await expect(dialog).toBeHidden();
+
+  const card = page.getByRole("link", { name: new RegExp(title) });
+  await expect(card).toContainText("D-1");
+  await card.click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  // Next.js가 숨겨 둔 이전 화면(대시보드 카드)과 섞이지 않게 상세 제목이 있는 영역에서만 찾는다
+  const header = page.locator("section", { has: page.getByRole("heading", { name: title }) });
+  const due = header.getByText(/^마감 \d+월 \d+일/);
+  await expect(due).toContainText("D-1");
+
+  await page.getByRole("button", { name: "수정" }).click();
+  const edit = page.getByRole("dialog", { name: "프로젝트 수정" });
+  const hidden = edit.locator('input[name="dueDate"]');
+  await expect(hidden).toHaveValue(seoulDatePlus(1));
+  // 달력: 다음 달 15일 고르기
+  await edit.getByRole("button", { name: /D-1/ }).click();
+  await edit.getByRole("button", { name: "다음 달" }).click();
+  await edit.getByRole("button", { name: /^\d+월 15일/ }).click();
+  await expect(hidden).toHaveValue(/-15$/);
+  await edit.getByRole("button", { name: "마감일 없음" }).click();
+  await expect(hidden).toHaveValue("");
+  await edit.getByRole("button", { name: "저장" }).click();
+  await expect(edit).toBeHidden();
+  await expect(due).toHaveCount(0);
+});
+
+test("대시보드는 날짜 우선: 새로 만든 임박 프로젝트가 여유 있는 긴급 프로젝트보다 위", async ({ page }) => {
+  await startNewProfile(page);
+  await page.getByRole("button", { name: "예시 프로젝트 불러오기" }).click();
+  await expect(page.getByText("총 3개")).toBeVisible();
+
+  // 오늘 마감, 긴급 업무 없음 → 2단계(임박). 예시의 타이포그래피 포스터(여유, 긴급 있음 → 3단계)보다 위
+  await page.getByRole("button", { name: "+ 새 프로젝트" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "새 프로젝트" });
+  await dialog.getByLabel("제목").fill("오늘 마감 과제");
+  await dialog.getByRole("button", { name: "오늘" }).click();
+  await dialog.getByRole("button", { name: "저장" }).click();
+  await expect(dialog).toBeHidden();
+
+  const cards = page.locator("section", { hasText: "프로젝트 목록" }).getByRole("listitem");
+  await expect(cards.nth(0)).toContainText("웹앱 기획서비스");
+  await expect(cards.nth(1)).toContainText("오늘 마감 과제");
+  await expect(cards.nth(1)).toContainText("D-day");
+  await expect(cards.nth(2)).toContainText("타이포그래피 포스터");
+  await expect(cards.nth(3)).toContainText("공모전 브랜딩");
+  // 예시 프로젝트 모두 카드에 마감 날짜가 보인다
+  for (const i of [0, 2, 3]) await expect(cards.nth(i)).toContainText(/마감 \d+월 \d+일 \(.\)/);
+  await expect(cards.nth(3)).toContainText("D-14");
+
+  // 먼저 할 업무: 임박한 웹앱 기획서비스의 긴급 업무 중 덜 진행된(시작 전) 것이 맨 위
+  const priority = page.locator("section", { hasText: "먼저 할 업무" }).getByRole("listitem");
+  await expect(priority.nth(0)).toContainText("Vercel 배포");
+  await expect(priority.nth(0)).toContainText("D-1");
+  await expect(priority.nth(0)).toContainText("웹앱 기획서비스");
+  await expect(priority.nth(1)).toContainText("Turso DB 연결");
+});
+
 test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시보드", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();

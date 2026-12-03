@@ -6,7 +6,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { ProjectFormModal } from "./project-form-modal";
 
 type ProjectActionsProps = {
-  project: { id: number; title: string; description: string; taskCount: number };
+  project: { id: number; title: string; description: string; dueDate: string | null; taskCount: number };
 };
 
 /** 프로젝트 상세 화면의 [수정]·[삭제] 버튼 */
@@ -35,7 +35,7 @@ export function ProjectActions({ project }: ProjectActionsProps) {
         <ProjectFormModal
           heading="프로젝트 수정"
           action={updateProjectAction.bind(null, project.id)}
-          initial={{ title: project.title, description: project.description }}
+          initial={{ title: project.title, description: project.description, dueDate: project.dueDate }}
           onClose={close}
         />
       )}
