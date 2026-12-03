@@ -1,18 +1,22 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getStore } from "@/lib/db";
+import { NewProjectButton } from "@/components/new-project-button";
 
 export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
-      <section>
-        <p className="text-xs font-semibold tracking-wider text-zinc-500">
-          PROJECT DASHBOARD
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-zinc-900">나의 프로젝트</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          프로젝트별 진행 상황을 한눈에 관리해 보세요.
-        </p>
+      <section className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold tracking-wider text-zinc-500">
+            PROJECT DASHBOARD
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-zinc-900">나의 프로젝트</h1>
+          <p className="mt-1 text-sm text-zinc-500">
+            프로젝트별 진행 상황을 한눈에 관리해 보세요.
+          </p>
+        </div>
+        <NewProjectButton />
       </section>
 
       <section>

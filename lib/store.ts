@@ -1,5 +1,6 @@
 import type { Client, InStatement } from "@libsql/client";
 import { DEMO_PROJECTS } from "./demo-data";
+import { DESCRIPTION_MAX, TITLE_MAX } from "./limits";
 
 export type TaskStatus = "todo" | "in_progress" | "done";
 export type Urgency = "normal" | "important" | "urgent";
@@ -28,6 +29,37 @@ const SCHEMA: string[] = [
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   )`,
 ];
+
+
+/** 사용자 입력이 규칙에 맞지 않을 때 던진다. message는 화면에 그대로 보여 줄 수 있다. */
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ValidationError";
+  }
+}
+
+export type ProjectInput = { title: string; description: string };
+
+function cleanProjectInput(input: ProjectInput): ProjectInput {
+  const title = input.title.trim();
+  const description = input.description.trim();
+  if (!title) throw new ValidationError("제목을 입력해 주세요.");
+  if (title.length > TITLE_MAX) throw new ValidationError(`제목은 ${TITLE_MAX}자까지 입력할 수 있어요.`);
+  if (description.length > DESCRIPTION_MAX) {
+    throw new ValidationError(`설명은 ${DESCRIPTION_MAX}자까지 입력할 수 있어요.`);
+  }
+  return { title, description };
+}
+
+function toProject(row: Record<string, unknown>): Project {
+  return {
+    id: Number(row.id),
+    title: String(row.title),
+    description: String(row.description),
+    createdAt: String(row.created_at),
+  };
+}
 
 function demoStatements(): InStatement[] {
   const statements: InStatement[] = [];
@@ -67,12 +99,16 @@ export function createStore(db: Client) {
       const result = await db.execute(
         "SELECT id, title, description, created_at FROM projects ORDER BY created_at DESC, id DESC",
       );
-      return result.rows.map((row) => ({
-        id: Number(row.id),
-        title: String(row.title),
-        description: String(row.description),
-        createdAt: String(row.created_at),
-      }));
+      return result.rows.map(toProject);
+    },
+
+    async createProject(input: ProjectInput): Promise<Project> {
+      const { title, description } = cleanProjectInput(input);
+      const result = await db.execute({
+        sql: "INSERT INTO projects (title, description) VALUES (?, ?) RETURNING id, title, description, created_at",
+        args: [title, description],
+      });
+      return toProject(result.rows[0]);
     },
   };
 }
