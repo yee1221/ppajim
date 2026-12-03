@@ -301,3 +301,67 @@ describe("진행 상태·긴급도 바로 바꾸기", () => {
     expect(await task()).toMatchObject({ status: "todo", urgency: "normal" });
   });
 });
+
+describe("대시보드 요약", () => {
+  // 데모 없이 직접 만든 데이터로 검증한다
+  beforeEach(async () => {
+    await store.prepare();
+    for (const project of await store.listProjects()) await store.deleteProject(project.id);
+  });
+
+  const task = (title: string, status: "todo" | "in_progress" | "done", urgency: "normal" | "important" | "urgent") => ({
+    title,
+    description: "",
+    status,
+    urgency,
+  });
+
+  it("아무것도 없으면 숫자는 모두 0, 목록은 비어 있다", async () => {
+    const dashboard = await store.getDashboard();
+    expect(dashboard.stats).toEqual({ projectCount: 0, doneTaskCount: 0, urgentTaskCount: 0 });
+    expect(dashboard.urgentTasks).toEqual([]);
+    expect(dashboard.projects).toEqual([]);
+  });
+
+  it("숫자 카드: 전체 프로젝트 수, 모든 프로젝트의 완료 업무 수, 긴급 업무 수", async () => {
+    const a = await store.createProject({ title: "A", description: "" });
+    const b = await store.createProject({ title: "B", description: "" });
+    await store.createProject({ title: "C", description: "" });
+    await store.createTask(a.id, task("a1", "done", "urgent"));
+    await store.createTask(a.id, task("a2", "todo", "urgent"));
+    await store.createTask(b.id, task("b1", "done", "normal"));
+    await store.createTask(b.id, task("b2", "in_progress", "urgent"));
+    await store.createTask(b.id, task("b3", "todo", "important"));
+
+    const { stats } = await store.getDashboard();
+    expect(stats).toEqual({ projectCount: 3, doneTaskCount: 2, urgentTaskCount: 2 });
+  });
+
+  it("긴급 업무: 긴급이면서 미완료인 업무만, 소속 프로젝트 이름과 함께", async () => {
+    const a = await store.createProject({ title: "포스터", description: "" });
+    const b = await store.createProject({ title: "전시", description: "" });
+    await store.createTask(a.id, task("완료된 긴급", "done", "urgent"));
+    await store.createTask(a.id, task("중요", "todo", "important"));
+    await store.createTask(a.id, task("출력", "todo", "urgent"));
+    await store.createTask(b.id, task("설치", "in_progress", "urgent"));
+
+    const { urgentTasks } = await store.getDashboard();
+    expect(urgentTasks.map((t) => [t.title, t.projectId, t.projectTitle])).toEqual([
+      ["출력", a.id, "포스터"],
+      ["설치", b.id, "전시"],
+    ]);
+  });
+
+  it("프로젝트 카드: 최신순, 진행률·완료/전체 수·프로젝트 상태 포함", async () => {
+    const old = await store.createProject({ title: "먼저", description: "설명" });
+    await store.createProject({ title: "나중", description: "" });
+    await store.createTask(old.id, task("1", "done", "normal"));
+    await store.createTask(old.id, task("2", "todo", "normal"));
+    await store.createTask(old.id, task("3", "todo", "normal"));
+
+    const { projects } = await store.getDashboard();
+    expect(projects.map((p) => p.title)).toEqual(["나중", "먼저"]);
+    expect(projects[0]).toMatchObject({ progress: 0, doneCount: 0, taskCount: 0, status: "todo" });
+    expect(projects[1]).toMatchObject({ description: "설명", progress: 33, doneCount: 1, taskCount: 3, status: "in_progress" });
+  });
+});

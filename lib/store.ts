@@ -39,6 +39,14 @@ export type ProjectSummary = {
 
 export type ProjectDetail = Project & ProjectSummary & { tasks: Task[] };
 
+export type UrgentTask = Task & { projectTitle: string };
+
+export type Dashboard = {
+  stats: { projectCount: number; doneTaskCount: number; urgentTaskCount: number };
+  urgentTasks: UrgentTask[];
+  projects: (Project & ProjectSummary)[];
+};
+
 const TASK_COLUMNS = "id, project_id, title, description, status, urgency, created_at";
 
 /** 업무 정렬: 미완료 먼저 → 긴급 > 중요 > 일반 → 먼저 추가한 순 */
@@ -230,6 +238,45 @@ export function createStore(db: Client) {
       if (projectResult.rows.length === 0) return null;
       const tasks = taskResult.rows.map(toTask);
       return { ...toProject(projectResult.rows[0]), tasks, ...summarize(tasks) };
+    },
+
+    /** 대시보드: 숫자 카드, 긴급 업무 목록, 프로젝트 카드 목록 */
+    async getDashboard(): Promise<Dashboard> {
+      const [projectResult, urgentResult] = await db.batch(
+        [
+          `SELECT p.id, p.title, p.description, p.created_at,
+             COUNT(t.id) AS total,
+             COALESCE(SUM(t.status = 'done'), 0) AS done,
+             COALESCE(SUM(t.status = 'todo'), 0) AS todo
+           FROM projects p LEFT JOIN tasks t ON t.project_id = p.id
+           GROUP BY p.id
+           ORDER BY p.created_at DESC, p.id DESC`,
+          `SELECT ${TASK_COLUMNS.split(", ").map((c) => `t.${c}`).join(", ")}, p.title AS project_title
+           FROM tasks t JOIN projects p ON p.id = t.project_id
+           WHERE t.urgency = 'urgent' AND t.status != 'done'
+           ORDER BY t.created_at ASC, t.id ASC`,
+        ],
+        "read",
+      );
+
+      const projects = projectResult.rows.map((row) => ({
+        ...toProject(row),
+        ...summarizeCounts({ done: Number(row.done), todo: Number(row.todo), total: Number(row.total) }),
+      }));
+      const urgentTasks = urgentResult.rows.map((row) => ({
+        ...toTask(row),
+        projectTitle: String(row.project_title),
+      }));
+
+      return {
+        stats: {
+          projectCount: projects.length,
+          doneTaskCount: projects.reduce((sum, p) => sum + p.doneCount, 0),
+          urgentTaskCount: urgentTasks.length,
+        },
+        urgentTasks,
+        projects,
+      };
     },
 
     async createTask(projectId: number, input: TaskInput): Promise<Task> {
