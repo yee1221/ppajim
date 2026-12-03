@@ -43,25 +43,26 @@ async function Home({ searchParams }: { searchParams: PageProps<"/">["searchPara
 
 async function Dashboard({ profileId }: { profileId: number }) {
   const store = (await getStore()).forProfile(profileId);
-  const { stats, urgentTasks, projects } = await store.getDashboard();
+  const { stats, priorityTasks, projects } = await store.getDashboard();
 
   return (
     <>
       <section className="grid grid-cols-3 gap-3">
         <StatCard label="전체 프로젝트" value={stats.projectCount} />
         <StatCard label="완료된 업무" value={stats.doneTaskCount} />
-        <StatCard label="긴급 업무" value={stats.urgentTaskCount} highlight={stats.urgentTaskCount > 0} />
+        <StatCard label="먼저 할 업무" value={stats.priorityTaskCount} highlight={stats.priorityTaskCount > 0} />
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold text-zinc-900">긴급 업무</h2>
-        {urgentTasks.length === 0 ? (
+        <h2 className="text-lg font-semibold text-zinc-900">먼저 할 업무</h2>
+        <p className="mb-3 mt-0.5 text-xs text-zinc-500">마감이 2일 안으로 다가온 프로젝트의 업무와 긴급 업무예요.</p>
+        {priorityTasks.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center text-sm text-zinc-500">
-            긴급한 업무가 없어요 👍
+            지금 급한 업무가 없어요 👍
           </p>
         ) : (
           <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white">
-            {urgentTasks.map((task) => (
+            {priorityTasks.map((task) => (
               <li key={task.id}>
                 <Link
                   href={`/projects/${task.projectId}`}
@@ -70,7 +71,9 @@ async function Dashboard({ profileId }: { profileId: number }) {
                   <UrgencyBadge urgency={task.urgency} />
                   <span className="min-w-0 flex-1 truncate font-medium text-zinc-900">{task.title}</span>
                   <span className="hidden shrink-0 text-xs text-zinc-500 sm:inline">{STATUS_LABEL[task.status]}</span>
-                  <span className="max-w-[40%] shrink-0 truncate text-xs text-zinc-500">{task.projectTitle} →</span>
+                  {/* 먼저 할 업무는 모두 미완료라서, 소속 프로젝트도 완료가 아니다 */}
+                  <DueBadge daysLeft={task.daysLeft} imminent={task.imminent} status="in_progress" />
+                  <span className="max-w-[30%] shrink-0 truncate text-xs text-zinc-500">{task.projectTitle} →</span>
                 </Link>
               </li>
             ))}

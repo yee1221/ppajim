@@ -90,7 +90,7 @@ describe("주인 없는 데이터 옮기기", () => {
 
     expect((await mine.listProjects()).map((p) => p.title).sort()).toEqual(["공용 A", "공용 B", "원래 내 것"]);
     expect((await mine.getProject(a))?.tasks.map((t) => t.title)).toEqual(["옛 업무"]);
-    expect((await mine.getDashboard()).stats.urgentTaskCount).toBe(2);
+    expect((await mine.getDashboard()).stats.priorityTaskCount).toBe(2);
   });
 
   it("다른 프로필의 프로젝트는 옮기지 않는다", async () => {
@@ -236,8 +236,8 @@ describe("프로필 분리", () => {
     await mine.createProject({ title: "내 프로젝트", description: "" });
     expect((await mine.listProjects()).map((p) => p.title)).toEqual(["내 프로젝트"]);
     const dashboard = await mine.getDashboard();
-    expect(dashboard.stats).toEqual({ projectCount: 1, doneTaskCount: 0, urgentTaskCount: 0 });
-    expect(dashboard.urgentTasks).toEqual([]);
+    expect(dashboard.stats).toEqual({ projectCount: 1, doneTaskCount: 0, priorityTaskCount: 0 });
+    expect(dashboard.priorityTasks).toEqual([]);
     expect(dashboard.projects.map((p) => p.title)).toEqual(["내 프로젝트"]);
     expect(await mine.getProject(theirs)).toBeNull();
   });
@@ -523,8 +523,8 @@ describe("대시보드 요약", () => {
 
   it("아무것도 없으면 숫자는 모두 0, 목록은 비어 있다", async () => {
     const dashboard = await mine.getDashboard();
-    expect(dashboard.stats).toEqual({ projectCount: 0, doneTaskCount: 0, urgentTaskCount: 0 });
-    expect(dashboard.urgentTasks).toEqual([]);
+    expect(dashboard.stats).toEqual({ projectCount: 0, doneTaskCount: 0, priorityTaskCount: 0 });
+    expect(dashboard.priorityTasks).toEqual([]);
     expect(dashboard.projects).toEqual([]);
   });
 
@@ -539,10 +539,10 @@ describe("대시보드 요약", () => {
     await mine.createTask(b.id, task("b3", "todo", "important"));
 
     const { stats } = await mine.getDashboard();
-    expect(stats).toEqual({ projectCount: 3, doneTaskCount: 2, urgentTaskCount: 2 });
+    expect(stats).toEqual({ projectCount: 3, doneTaskCount: 2, priorityTaskCount: 2 });
   });
 
-  it("긴급 업무: 긴급이면서 미완료인 업무만, 소속 프로젝트 이름과 함께", async () => {
+  it("마감일이 없으면 먼저 할 업무는 미완료 긴급 업무만, 진행률 낮은 프로젝트 먼저, 소속 프로젝트 이름과 함께", async () => {
     const a = await mine.createProject({ title: "포스터", description: "" });
     const b = await mine.createProject({ title: "전시", description: "" });
     await mine.createTask(a.id, task("완료된 긴급", "done", "urgent"));
@@ -550,10 +550,10 @@ describe("대시보드 요약", () => {
     await mine.createTask(a.id, task("출력", "todo", "urgent"));
     await mine.createTask(b.id, task("설치", "in_progress", "urgent"));
 
-    const { urgentTasks } = await mine.getDashboard();
-    expect(urgentTasks.map((t) => [t.title, t.projectId, t.projectTitle])).toEqual([
-      ["출력", a.id, "포스터"],
+    const { priorityTasks } = await mine.getDashboard();
+    expect(priorityTasks.map((t) => [t.title, t.projectId, t.projectTitle])).toEqual([
       ["설치", b.id, "전시"],
+      ["출력", a.id, "포스터"],
     ]);
   });
 
@@ -800,5 +800,71 @@ describe("대시보드 프로젝트 순서 (날짜 우선)", () => {
     await project("먼저 만든 빈 것", null);
     await project("나중에 만든 빈 것", null);
     expect(await order()).toEqual(["시작 전", "반쯤", "나중에 만든 빈 것", "먼저 만든 빈 것"]);
+  });
+});
+
+describe("먼저 할 업무", () => {
+  // 한국 시간 2026-12-04 12:00
+  let dated: ProfileStore;
+
+  beforeEach(async () => {
+    const datedStore = createStore(client, { now: () => new Date("2026-12-04T03:00:00Z") });
+    const { profile } = await datedStore.createProfile();
+    dated = datedStore.forProfile(profile.id);
+  });
+
+  type Spec = [title: string, status: "todo" | "in_progress" | "done", urgency: "normal" | "important" | "urgent"];
+  async function project(title: string, dueDate: string | null, tasks: Spec[]) {
+    const { id } = await dated.createProject({ title, description: "", dueDate });
+    for (const [taskTitle, status, urgency] of tasks) {
+      await dated.createTask(id, { title: taskTitle, description: "", status, urgency });
+    }
+    return id;
+  }
+  const titles = async () => (await dated.getDashboard()).priorityTasks.map((t) => t.title);
+
+  it("임박 프로젝트의 긴급 업무 → 임박 프로젝트의 나머지 → 여유 있는 프로젝트의 긴급 업무, 그 밖은 빠진다", async () => {
+    await project("여유", "2026-12-20", [
+      ["여유-긴급", "todo", "urgent"],
+      ["여유-일반", "todo", "normal"],
+    ]);
+    await project("임박", "2026-12-05", [
+      ["임박-일반", "todo", "normal"],
+      ["임박-긴급", "todo", "urgent"],
+      ["임박-끝남", "done", "urgent"],
+    ]);
+    await project("끝난 프로젝트", "2026-12-04", [["끝", "done", "urgent"]]);
+
+    expect(await titles()).toEqual(["임박-긴급", "임박-일반", "여유-긴급"]);
+    const { stats, priorityTasks } = await dated.getDashboard();
+    expect(stats.priorityTaskCount).toBe(3);
+    expect(priorityTasks[0]).toMatchObject({ projectTitle: "임박", projectDueDate: "2026-12-05", daysLeft: 1, imminent: true });
+    expect(priorityTasks[2]).toMatchObject({ projectTitle: "여유", daysLeft: 16, imminent: false });
+  });
+
+  it("같은 단계에서는 마감일 이른 프로젝트 → 진행률 낮은 프로젝트의 업무가 먼저", async () => {
+    await project("12/06 반쯤", "2026-12-06", [
+      ["반쯤-끝", "done", "normal"],
+      ["반쯤-남음", "todo", "normal"],
+    ]);
+    await project("12/06 시작 전", "2026-12-06", [["시작 전-남음", "todo", "normal"]]);
+    await project("12/05", "2026-12-05", [["12/05-남음", "todo", "normal"]]);
+    expect(await titles()).toEqual(["12/05-남음", "시작 전-남음", "반쯤-남음"]);
+  });
+
+  it("같은 프로젝트에서는 시작 전 → 진행 중, 그다음 긴급도 높은 순, 그다음 먼저 추가한 순", async () => {
+    await project("임박", "2026-12-04", [
+      ["진행 중-중요", "in_progress", "important"],
+      ["시작 전-일반", "todo", "normal"],
+      ["시작 전-중요", "todo", "important"],
+      ["시작 전-일반2", "todo", "normal"],
+    ]);
+    expect(await titles()).toEqual(["시작 전-중요", "시작 전-일반", "시작 전-일반2", "진행 중-중요"]);
+  });
+
+  it("마감 지난 미완료 프로젝트의 업무도 먼저 할 업무다", async () => {
+    await project("지남", "2026-11-28", [["밀린 일", "in_progress", "normal"]]);
+    expect(await titles()).toEqual(["밀린 일"]);
+    expect((await dated.getDashboard()).priorityTasks[0]).toMatchObject({ daysLeft: -6, imminent: true });
   });
 });

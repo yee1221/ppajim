@@ -81,6 +81,13 @@ test("대시보드는 날짜 우선: 새로 만든 임박 프로젝트가 여유
   await expect(cards.nth(1)).toContainText("D-day");
   await expect(cards.nth(2)).toContainText("타이포그래피 포스터");
   await expect(cards.nth(3)).toContainText("공모전 브랜딩");
+
+  // 먼저 할 업무: 임박한 웹앱 기획서비스의 긴급 업무 중 덜 진행된(시작 전) 것이 맨 위
+  const priority = page.locator("section", { hasText: "먼저 할 업무" }).getByRole("listitem");
+  await expect(priority.nth(0)).toContainText("Vercel 배포");
+  await expect(priority.nth(0)).toContainText("D-1");
+  await expect(priority.nth(0)).toContainText("웹앱 기획서비스");
+  await expect(priority.nth(1)).toContainText("Turso DB 연결");
 });
 
 test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시보드", async ({ page }) => {

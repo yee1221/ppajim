@@ -53,11 +53,17 @@ export type ProjectSummary = {
 
 export type ProjectDetail = Project & ProjectSummary & { tasks: Task[] };
 
-export type UrgentTask = Task & { projectTitle: string };
+/** 먼저 할 업무: 업무 + 소속 프로젝트의 이름, 마감일, 남은 일수, 임박 여부 */
+export type PriorityTask = Task & {
+  projectTitle: string;
+  projectDueDate: string | null;
+  daysLeft: number | null;
+  imminent: boolean;
+};
 
 export type Dashboard = {
-  stats: { projectCount: number; doneTaskCount: number; urgentTaskCount: number };
-  urgentTasks: UrgentTask[];
+  stats: { projectCount: number; doneTaskCount: number; priorityTaskCount: number };
+  priorityTasks: PriorityTask[];
   projects: (Project & ProjectSummary)[];
 };
 
@@ -222,6 +228,45 @@ function compareProjects(a: ProjectCard, aUrgent: boolean, b: ProjectCard, bUrge
   );
 }
 
+/** 먼저 할 업무 단계 (GLOSSARY.md): 1 임박 프로젝트의 긴급 업무, 2 임박 프로젝트의 나머지, 3 여유 있는 프로젝트의 긴급 업무. 그 밖은 null */
+function priorityRank(task: Task, project: ProjectCard): number | null {
+  if (project.imminent) return task.urgency === "urgent" ? 1 : 2;
+  return task.urgency === "urgent" ? 3 : null;
+}
+
+const STATUS_RANK: Record<TaskStatus, number> = { todo: 0, in_progress: 1, done: 2 };
+const URGENCY_RANK: Record<Urgency, number> = { urgent: 0, important: 1, normal: 2 };
+
+/**
+ * 미완료 업무(먼저 추가한 순) 중 먼저 할 업무만 골라 정렬한다.
+ * 단계 → 프로젝트 마감일 → 프로젝트 진행률 낮은 순 → 프로젝트 → 진행 상태(시작 전 먼저) → 긴급도 → 먼저 추가한 순
+ */
+function pickPriorityTasks(openTasks: Task[], projects: ProjectCard[]): PriorityTask[] {
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  return openTasks
+    .flatMap((task) => {
+      const project = byId.get(task.projectId)!;
+      const rank = priorityRank(task, project);
+      return rank === null ? [] : [{ task, project, rank }];
+    })
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        compareDueDates(a.project.dueDate, b.project.dueDate) ||
+        a.project.progress - b.project.progress ||
+        a.project.id - b.project.id ||
+        STATUS_RANK[a.task.status] - STATUS_RANK[b.task.status] ||
+        URGENCY_RANK[a.task.urgency] - URGENCY_RANK[b.task.urgency],
+    )
+    .map(({ task, project }) => ({
+      ...task,
+      projectTitle: project.title,
+      projectDueDate: project.dueDate,
+      daysLeft: project.daysLeft,
+      imminent: project.imminent,
+    }));
+}
+
 /** 프로필: 한 사람이 쓰는 프로젝트와 업무 전체를 담는 단위 (GLOSSARY.md) */
 export type Profile = {
   id: number;
@@ -357,9 +402,9 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
       return { ...project, tasks, ...summarize(tasks, project.dueDate, today()) };
     },
 
-    /** 대시보드: 숫자 카드, 긴급 업무 목록, 프로젝트 카드 목록 */
+    /** 대시보드: 숫자 카드, 먼저 할 업무 목록, 프로젝트 카드 목록 (모두 날짜 우선 순서) */
     async getDashboard(): Promise<Dashboard> {
-      const [projectResult, urgentResult] = await db.batch(
+      const [projectResult, openTaskResult] = await db.batch(
         [
           {
             sql: `SELECT p.id, p.title, p.description, p.created_at, p.due_date,
@@ -374,9 +419,9 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
             args: [profileId],
           },
           {
-            sql: `SELECT ${TASK_COLUMNS.split(", ").map((c) => `t.${c}`).join(", ")}, p.title AS project_title
+            sql: `SELECT ${TASK_COLUMNS.split(", ").map((c) => `t.${c}`).join(", ")}
                   FROM tasks t JOIN projects p ON p.id = t.project_id
-                  WHERE p.profile_id = ? AND t.urgency = 'urgent' AND t.status != 'done'
+                  WHERE p.profile_id = ? AND t.status != 'done'
                   ORDER BY t.created_at ASC, t.id ASC`,
             args: [profileId],
           },
@@ -397,18 +442,15 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
         })
         .sort((a, b) => compareProjects(a.card, a.hasOpenUrgent, b.card, b.hasOpenUrgent))
         .map(({ card }) => card);
-      const urgentTasks = urgentResult.rows.map((row) => ({
-        ...toTask(row),
-        projectTitle: String(row.project_title),
-      }));
+      const priorityTasks = pickPriorityTasks(openTaskResult.rows.map(toTask), projects);
 
       return {
         stats: {
           projectCount: projects.length,
           doneTaskCount: projects.reduce((sum, p) => sum + p.doneCount, 0),
-          urgentTaskCount: urgentTasks.length,
+          priorityTaskCount: priorityTasks.length,
         },
-        urgentTasks,
+        priorityTasks,
         projects,
       };
     },
