@@ -13,7 +13,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-zinc-50">
         <header className="border-b border-zinc-200 bg-white">
           <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between px-4 sm:px-6">
-            <Link href="/" className="text-xl font-extrabold tracking-tight text-brand">
+            <Link href="/" className="text-xl font-extrabold tracking-tight text-title">
               빠짐표
             </Link>
             <span className="text-xs font-medium tracking-wide text-zinc-500">
