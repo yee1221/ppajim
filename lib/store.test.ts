@@ -706,7 +706,8 @@ describe("마감일", () => {
   it("완료된 프로젝트는 마감이 지나도 임박이 아니다", async () => {
     const { id } = await make("2026-12-01");
     await dated.createTask(id, { title: "끝", description: "", status: "done", urgency: "urgent" });
-    expect(await dated.getProject(id)).toMatchObject({ status: "done", imminent: false });
+    // 완료된 프로젝트에는 D-day 배지도 없다
+    expect(await dated.getProject(id)).toMatchObject({ status: "done", daysLeft: null, imminent: false });
   });
 
   it("대시보드 프로젝트 카드에도 남은 일수와 임박이 온다", async () => {

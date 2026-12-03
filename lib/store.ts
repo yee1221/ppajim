@@ -45,7 +45,7 @@ export type ProjectSummary = {
   doneCount: number;
   taskCount: number;
   status: ProjectStatus;
-  /** 마감일까지 남은 일수 (0 = D-day, 음수 = 마감 지남). 마감일이 없으면 null */
+  /** 마감일까지 남은 일수 (0 = D-day, 음수 = 마감 지남). 마감일이 없거나 프로젝트가 완료면 null (배지 없음) */
   daysLeft: number | null;
   /** 임박 프로젝트: 완료가 아니고 마감까지 IMMINENT_DAYS일 이하로 남았거나 지났다 (GLOSSARY.md) */
   imminent: boolean;
@@ -96,9 +96,14 @@ function summarizeCounts(
   const progress = total === 0 ? 0 : Math.round((done / total) * 100);
   const status: ProjectStatus =
     total === 0 || todo === total ? "todo" : done === total ? "done" : "in_progress";
-  const daysLeft = dueDate === null ? null : daysUntil(today, dueDate);
-  const imminent = daysLeft !== null && status !== "done" && daysLeft <= IMMINENT_DAYS;
-  return { progress, doneCount: done, taskCount: total, status, daysLeft, imminent };
+  return { progress, doneCount: done, taskCount: total, status, ...dueSummary(dueDate, status, today) };
+}
+
+/** 마감 요약: 남은 일수와 임박 여부. 완료된 프로젝트는 마감을 따지지 않는다. */
+function dueSummary(dueDate: string | null, status: ProjectStatus, today: string) {
+  if (dueDate === null || status === "done") return { daysLeft: null, imminent: false };
+  const daysLeft = daysUntil(today, dueDate);
+  return { daysLeft, imminent: daysLeft <= IMMINENT_DAYS };
 }
 
 function summarize(tasks: Task[], dueDate: string | null, today: string): ProjectSummary {
@@ -153,7 +158,10 @@ export class ValidationError extends Error {
 /** 프로젝트 입력. 마감일은 YYYY-MM-DD이고, 빈 값이거나 없으면 마감일 없음이다. */
 export type ProjectInput = { title: string; description: string; dueDate?: string | null };
 
-function cleanProjectInput(input: ProjectInput): { title: string; description: string; dueDate: string | null } {
+/** 검증하고 앞뒤 공백을 정리한 프로젝트 입력 */
+type CleanProjectInput = { title: string; description: string; dueDate: string | null };
+
+function cleanProjectInput(input: ProjectInput): CleanProjectInput {
   const title = input.title.trim();
   const description = input.description.trim();
   if (!title) throw new ValidationError("제목을 입력해 주세요.");
@@ -228,7 +236,7 @@ function compareProjects(a: ProjectCard, aUrgent: boolean, b: ProjectCard, bUrge
   );
 }
 
-/** 먼저 할 업무 단계 (GLOSSARY.md): 1 임박 프로젝트의 긴급 업무, 2 임박 프로젝트의 나머지, 3 여유 있는 프로젝트의 긴급 업무. 그 밖은 null */
+/** 먼저 할 업무 단계 (GLOSSARY.md): 1 임박 프로젝트의 긴급 업무, 2 임박 프로젝트의 나머지, 3 임박하지 않은 프로젝트의 긴급 업무. 그 밖은 null */
 function priorityRank(task: Task, project: ProjectCard): number | null {
   if (project.imminent) return task.urgency === "urgent" ? 1 : 2;
   return task.urgency === "urgent" ? 3 : null;
@@ -320,8 +328,7 @@ function demoStatements(profileId: number, today: string, guard: SqlCondition = 
 /** 이 프로필의 프로젝트 id 목록 (업무가 이 프로필 것인지 확인할 때 쓴다) */
 const OWN_PROJECT_IDS = "SELECT id FROM projects WHERE profile_id = ?";
 
-/** 프로필 하나 안에서만 프로젝트·업무를 읽고 쓰는 저장소 */
-/** today: 오늘의 한국 날짜 (YYYY-MM-DD) */
+/** 프로필 하나 안에서만 프로젝트·업무를 읽고 쓰는 저장소. today()는 오늘의 한국 날짜(YYYY-MM-DD)를 준다. */
 function createProfileStore(db: Client, profileId: number, today: () => string) {
   return {
     /** 닉네임을 바꾼다. 앞뒤 공백을 없애고, 비어 있으면 닉네임을 없앤다. */

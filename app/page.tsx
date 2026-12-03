@@ -71,8 +71,7 @@ async function Dashboard({ profileId }: { profileId: number }) {
                   <UrgencyBadge urgency={task.urgency} />
                   <span className="min-w-0 flex-1 truncate font-medium text-zinc-900">{task.title}</span>
                   <span className="hidden shrink-0 text-xs text-zinc-500 sm:inline">{STATUS_LABEL[task.status]}</span>
-                  {/* 먼저 할 업무는 모두 미완료라서, 소속 프로젝트도 완료가 아니다 */}
-                  <DueBadge daysLeft={task.daysLeft} imminent={task.imminent} status="in_progress" />
+                  <DueBadge daysLeft={task.daysLeft} imminent={task.imminent} />
                   <span className="max-w-[30%] shrink-0 truncate text-xs text-zinc-500">{task.projectTitle} →</span>
                 </Link>
               </li>
@@ -117,7 +116,7 @@ async function Dashboard({ profileId }: { profileId: number }) {
                     <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
                       <span>{project.taskCount}개 업무</span>
                       <span className="flex items-center gap-1.5">
-                        <DueBadge daysLeft={project.daysLeft} imminent={project.imminent} status={project.status} />
+                        <DueBadge daysLeft={project.daysLeft} imminent={project.imminent} />
                         <StatusBadge status={project.status} />
                       </span>
                     </div>

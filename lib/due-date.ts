@@ -36,3 +36,11 @@ export function addDays(date: string, days: number): string {
 export function daysUntil(today: string, dueDate: string): number {
   return Math.round((toUtcMs(dueDate) - toUtcMs(today)) / DAY_MS);
 }
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 마감일 표시: "2026-12-08" → "12월 8일 (화)" */
+export function formatDueDate(date: string): string {
+  const [, m, d] = date.split("-").map(Number);
+  return `${m}월 ${d}일 (${WEEKDAYS[new Date(toUtcMs(date)).getUTCDay()]})`;
+}

@@ -1,5 +1,5 @@
 import { STATUS_LABEL, URGENCY_LABEL } from "@/lib/labels";
-import type { TaskStatus, Urgency } from "@/lib/store";
+import type { ProjectSummary, TaskStatus, Urgency } from "@/lib/store";
 
 export const URGENCY_STYLE: Record<Urgency, string> = {
   urgent: "bg-red-50 text-red-600 border-red-200",
@@ -23,15 +23,13 @@ export function StatusBadge({ status }: { status: TaskStatus }) {
   return <span className={`${BASE} ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>;
 }
 
-type DueBadgeProps = { daysLeft: number | null; imminent: boolean; status: TaskStatus };
-
 /**
  * 마감까지 남은 일수 배지: D-5, D-day, 마감 지남. 임박 프로젝트는 빨간색.
- * 마감일이 없거나 프로젝트가 완료면 아무것도 그리지 않는다.
+ * 남은 일수가 없으면(마감일 없음, 완료된 프로젝트) 아무것도 그리지 않는다.
  */
-export function DueBadge({ daysLeft, imminent, status }: DueBadgeProps) {
-  if (daysLeft === null || status === "done") return null;
+export function DueBadge({ daysLeft, imminent }: Pick<ProjectSummary, "daysLeft" | "imminent">) {
+  if (daysLeft === null) return null;
   const label = daysLeft < 0 ? "마감 지남" : daysLeft === 0 ? "D-day" : `D-${daysLeft}`;
-  const style = imminent ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-600 border-zinc-300";
+  const style = imminent ? "bg-red-600 text-white border-red-600" : "bg-zinc-100 text-zinc-600 border-zinc-300";
   return <span className={`${BASE} ${style}`}>{label}</span>;
 }

@@ -15,12 +15,3 @@ export const URGENCY_LABEL: Record<Urgency, string> = {
 
 export const STATUSES = TASK_STATUSES;
 export const URGENCIES = URGENCY_VALUES;
-
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
-
-/** 마감일 표시: "2026-12-08" → "12월 8일 (화)" */
-export function formatDueDate(date: string): string {
-  const [y, m, d] = date.split("-").map(Number);
-  const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  return `${m}월 ${d}일 (${weekday})`;
-}

@@ -8,7 +8,7 @@ import { TaskItem } from "@/components/task-item";
 import { ProgressBar } from "@/components/progress-bar";
 import { ProjectActions } from "@/components/project-actions";
 import { DueBadge } from "@/components/badges";
-import { formatDueDate } from "@/lib/labels";
+import { formatDueDate } from "@/lib/due-date";
 
 export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   return (
@@ -44,7 +44,7 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
           {project.dueDate && (
             <p className="mt-1 flex items-center gap-2 text-sm text-zinc-600">
               마감 {formatDueDate(project.dueDate)}
-              <DueBadge daysLeft={project.daysLeft} imminent={project.imminent} status={project.status} />
+              <DueBadge daysLeft={project.daysLeft} imminent={project.imminent} />
             </p>
           )}
           {project.description && (
