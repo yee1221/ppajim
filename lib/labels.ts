@@ -1,4 +1,4 @@
-import type { TaskStatus, Urgency } from "./store";
+import { TASK_STATUSES, URGENCIES as URGENCY_VALUES, type TaskStatus, type Urgency } from "./store";
 
 /** DB에는 영어 코드값, 화면에는 한국어 */
 export const STATUS_LABEL: Record<TaskStatus, string> = {
@@ -13,5 +13,5 @@ export const URGENCY_LABEL: Record<Urgency, string> = {
   urgent: "긴급",
 };
 
-export const STATUSES: TaskStatus[] = ["todo", "in_progress", "done"];
-export const URGENCIES: Urgency[] = ["normal", "important", "urgent"];
+export const STATUSES = TASK_STATUSES;
+export const URGENCIES = URGENCY_VALUES;

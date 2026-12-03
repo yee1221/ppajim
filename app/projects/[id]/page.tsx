@@ -54,7 +54,7 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-zinc-900">세부 업무</h2>
+          <h2 className="text-lg font-semibold text-zinc-900">업무 목록</h2>
           <AddTaskButton projectId={project.id} />
         </div>
         {project.tasks.length === 0 ? (

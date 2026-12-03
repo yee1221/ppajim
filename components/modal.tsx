@@ -8,7 +8,7 @@ type ModalProps = {
   children: ReactNode;
 };
 
-/** 화면 위에 뜨는 입력창. 바깥을 누르거나 Esc를 누르면 닫힌다. */
+/** 화면 위에 뜨는 입력창. [취소] 또는 Esc로 닫는다. 바깥 클릭으로는 닫지 않아 입력한 내용이 실수로 사라지지 않는다. */
 export function Modal({ title, onClose, children }: ModalProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -19,16 +19,12 @@ export function Modal({ title, onClose, children }: ModalProps) {
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(event) => event.stopPropagation()}
       >
         <h2 className="mb-4 text-lg font-bold text-zinc-900">{title}</h2>
         {children}

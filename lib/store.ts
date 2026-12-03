@@ -2,8 +2,14 @@ import type { Client, InStatement } from "@libsql/client";
 import { DEMO_PROJECTS } from "./demo-data";
 import { DESCRIPTION_MAX, TITLE_MAX } from "./limits";
 
-export type TaskStatus = "todo" | "in_progress" | "done";
-export type Urgency = "normal" | "important" | "urgent";
+/** 진행 상태·긴급도 값의 단일 출처. 화면 순서도 이 순서를 따른다. */
+export const TASK_STATUSES = ["todo", "in_progress", "done"] as const;
+export const URGENCIES = ["normal", "important", "urgent"] as const;
+
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+export type Urgency = (typeof URGENCIES)[number];
+/** 프로젝트 상태: 업무들의 진행 상태로부터 정해지는 값 (GLOSSARY.md) */
+export type ProjectStatus = TaskStatus;
 
 export type Project = {
   id: number;
@@ -34,7 +40,7 @@ export type ProjectSummary = {
   progress: number;
   doneCount: number;
   taskCount: number;
-  status: TaskStatus;
+  status: ProjectStatus;
 };
 
 export type ProjectDetail = Project & ProjectSummary & { tasks: Task[] };
@@ -67,10 +73,10 @@ function toTask(row: Record<string, unknown>): Task {
 }
 
 /** 진행률 = 완료 ÷ 전체 × 100 (반올림, 업무 없으면 0). 프로젝트 상태는 업무 상태로 정한다. */
-export function summarizeCounts(counts: { done: number; todo: number; total: number }): ProjectSummary {
+function summarizeCounts(counts: { done: number; todo: number; total: number }): ProjectSummary {
   const { done, todo, total } = counts;
   const progress = total === 0 ? 0 : Math.round((done / total) * 100);
-  const status: TaskStatus =
+  const status: ProjectStatus =
     total === 0 || todo === total ? "todo" : done === total ? "done" : "in_progress";
   return { progress, doneCount: done, taskCount: total, status };
 }
@@ -123,15 +129,12 @@ function cleanProjectInput(input: ProjectInput): ProjectInput {
   return { title, description };
 }
 
-const STATUS_VALUES: readonly string[] = ["todo", "in_progress", "done"];
-const URGENCY_VALUES: readonly string[] = ["normal", "important", "urgent"];
-
-export function isTaskStatus(value: unknown): value is TaskStatus {
-  return typeof value === "string" && STATUS_VALUES.includes(value);
+function isTaskStatus(value: unknown): value is TaskStatus {
+  return (TASK_STATUSES as readonly unknown[]).includes(value);
 }
 
-export function isUrgency(value: unknown): value is Urgency {
-  return typeof value === "string" && URGENCY_VALUES.includes(value);
+function isUrgency(value: unknown): value is Urgency {
+  return (URGENCIES as readonly unknown[]).includes(value);
 }
 
 function cleanTaskInput(input: TaskInput): TaskInput {
@@ -179,14 +182,21 @@ export function createStore(db: Client) {
   return {
     /** 테이블이 없으면 만들고, 처음 만든 경우에만 데모 데이터를 넣는다. */
     async prepare(): Promise<void> {
-      const existing = await db.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'",
-      );
-      const firstTime = existing.rows.length === 0;
-      await db.batch(
-        [...SCHEMA, ...(firstTime ? demoStatements() : [])],
-        "write",
-      );
+      const projectsTableExists = async () =>
+        (await db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'"))
+          .rows.length > 0;
+
+      if (await projectsTableExists()) {
+        await db.batch(SCHEMA, "write");
+        return;
+      }
+      try {
+        await db.batch([...SCHEMA, ...demoStatements()], "write");
+      } catch (error) {
+        // 다른 서버가 동시에 먼저 테이블과 데모를 만들었다면 이 묶음은 통째로 취소된다.
+        // 테이블이 이미 있으면 준비가 끝난 것이므로 성공으로 본다.
+        if (!(await projectsTableExists())) throw error;
+      }
     },
 
     /** 모든 프로젝트·업무를 지우고 데모 데이터로 되돌린다 (npm run db:reset) */

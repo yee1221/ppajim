@@ -402,3 +402,16 @@ describe("데모 초기화", () => {
     expect((await store.listProjects()).map((p) => p.title)).toEqual(["웹앱 기획서비스", "타이포그래피 포스터", "공모전 브랜딩"]);
   });
 });
+
+describe("스키마 준비 - 동시에 시작", () => {
+  it("서버 두 개가 빈 DB에서 동시에 준비해도 오류 없이 데모가 한 번만 들어간다", async () => {
+    const client = createClient({ url: ":memory:" });
+    const a = createStore(client);
+    const b = createStore(client);
+    await expect(Promise.all([a.prepare(), b.prepare()])).resolves.toBeDefined();
+    const projects = await a.listProjects();
+    expect(projects).toHaveLength(3);
+    const detail = await a.getProject(projects[0].id);
+    expect(detail?.tasks).toHaveLength(5);
+  });
+});

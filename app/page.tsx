@@ -11,7 +11,7 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-8">
       <section className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-zinc-500">PROJECT DASHBOARD</p>
+          <p className="text-xs font-semibold tracking-wider text-zinc-500">프로젝트 대시보드</p>
           <h1 className="mt-1 text-2xl font-bold text-zinc-900">나의 프로젝트</h1>
           <p className="mt-1 text-sm text-zinc-500">프로젝트별 진행 상황을 한눈에 관리해 보세요.</p>
         </div>
@@ -66,7 +66,7 @@ async function Dashboard() {
       <section>
         <div className="mb-3 flex items-baseline justify-between">
           <h2 className="text-lg font-semibold text-zinc-900">프로젝트 목록</h2>
-          <span className="text-xs text-zinc-500">{projects.length} projects</span>
+          <span className="text-xs text-zinc-500">총 {projects.length}개</span>
         </div>
         {projects.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center">
