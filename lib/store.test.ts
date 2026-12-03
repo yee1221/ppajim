@@ -72,3 +72,85 @@ describe("프로젝트 만들기", () => {
     expect(await store.listProjects()).toHaveLength(before.length);
   });
 });
+
+describe("프로젝트 상세 조회", () => {
+  let projectId: number;
+
+  beforeEach(async () => {
+    await store.prepare();
+    projectId = (await store.createProject({ title: "졸업 전시", description: "" })).id;
+  });
+
+  async function addTask(title: string, status: "todo" | "in_progress" | "done", urgency: "normal" | "important" | "urgent" = "normal") {
+    return store.createTask(projectId, { title, description: "", status, urgency });
+  }
+
+  it("없는 id는 null을 돌려준다", async () => {
+    expect(await store.getProject(99999)).toBeNull();
+  });
+
+  it("제목, 설명과 그 프로젝트의 업무만 함께 온다", async () => {
+    await addTask("포스터", "todo");
+    const detail = await store.getProject(projectId);
+    expect(detail?.title).toBe("졸업 전시");
+    expect(detail?.tasks.map((t) => t.title)).toEqual(["포스터"]);
+  });
+
+  it("업무가 없으면 진행률 0%, 프로젝트 상태 시작 전", async () => {
+    const detail = await store.getProject(projectId);
+    expect(detail?.progress).toBe(0);
+    expect(detail?.status).toBe("todo");
+  });
+
+  it("3개 중 1개 완료면 진행률 33%, 진행 중은 완료로 세지 않는다", async () => {
+    await addTask("A", "done");
+    await addTask("B", "in_progress");
+    await addTask("C", "todo");
+    const detail = await store.getProject(projectId);
+    expect(detail?.progress).toBe(33);
+    expect(detail?.doneCount).toBe(1);
+    expect(detail?.taskCount).toBe(3);
+  });
+
+  it("2개 중 1개 완료면 50%, 3개 중 2개 완료면 67% (반올림)", async () => {
+    await addTask("A", "done");
+    await addTask("B", "todo");
+    expect((await store.getProject(projectId))?.progress).toBe(50);
+    await addTask("C", "done");
+    expect((await store.getProject(projectId))?.progress).toBe(67);
+  });
+
+  it("프로젝트 상태: 모두 시작 전이면 시작 전", async () => {
+    await addTask("A", "todo");
+    await addTask("B", "todo");
+    expect((await store.getProject(projectId))?.status).toBe("todo");
+  });
+
+  it("프로젝트 상태: 모두 완료면 완료, 100%", async () => {
+    await addTask("A", "done");
+    await addTask("B", "done");
+    const detail = await store.getProject(projectId);
+    expect(detail?.status).toBe("done");
+    expect(detail?.progress).toBe(100);
+  });
+
+  it("프로젝트 상태: 섞여 있으면 진행 중", async () => {
+    await addTask("A", "done");
+    await addTask("B", "todo");
+    expect((await store.getProject(projectId))?.status).toBe("in_progress");
+    const other = (await store.createProject({ title: "다른", description: "" })).id;
+    await store.createTask(other, { title: "X", description: "", status: "in_progress", urgency: "normal" });
+    expect((await store.getProject(other))?.status).toBe("in_progress");
+  });
+
+  it("업무 정렬: 미완료 먼저, 긴급 > 중요 > 일반, 같으면 먼저 추가한 순", async () => {
+    await addTask("일반1", "todo", "normal");
+    await addTask("완료-긴급", "done", "urgent");
+    await addTask("중요", "in_progress", "important");
+    await addTask("긴급", "todo", "urgent");
+    await addTask("일반2", "todo", "normal");
+    await addTask("완료-일반", "done", "normal");
+    const titles = (await store.getProject(projectId))?.tasks.map((t) => t.title);
+    expect(titles).toEqual(["긴급", "중요", "일반1", "일반2", "완료-긴급", "완료-일반"]);
+  });
+});

@@ -12,6 +12,69 @@ export type Project = {
   createdAt: string;
 };
 
+export type Task = {
+  id: number;
+  projectId: number;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  urgency: Urgency;
+  createdAt: string;
+};
+
+export type TaskInput = {
+  title: string;
+  description: string;
+  status: TaskStatus;
+  urgency: Urgency;
+};
+
+/** 프로젝트 요약: 진행률(%), 완료 업무 수, 전체 업무 수, 프로젝트 상태 */
+export type ProjectSummary = {
+  progress: number;
+  doneCount: number;
+  taskCount: number;
+  status: TaskStatus;
+};
+
+export type ProjectDetail = Project & ProjectSummary & { tasks: Task[] };
+
+const TASK_COLUMNS = "id, project_id, title, description, status, urgency, created_at";
+
+/** 업무 정렬: 미완료 먼저 → 긴급 > 중요 > 일반 → 먼저 추가한 순 */
+const TASK_ORDER = `(status = 'done') ASC,
+  CASE urgency WHEN 'urgent' THEN 0 WHEN 'important' THEN 1 ELSE 2 END ASC,
+  created_at ASC, id ASC`;
+
+function toTask(row: Record<string, unknown>): Task {
+  return {
+    id: Number(row.id),
+    projectId: Number(row.project_id),
+    title: String(row.title),
+    description: String(row.description),
+    status: row.status as TaskStatus,
+    urgency: row.urgency as Urgency,
+    createdAt: String(row.created_at),
+  };
+}
+
+/** 진행률 = 완료 ÷ 전체 × 100 (반올림, 업무 없으면 0). 프로젝트 상태는 업무 상태로 정한다. */
+export function summarizeCounts(counts: { done: number; todo: number; total: number }): ProjectSummary {
+  const { done, todo, total } = counts;
+  const progress = total === 0 ? 0 : Math.round((done / total) * 100);
+  const status: TaskStatus =
+    total === 0 || todo === total ? "todo" : done === total ? "done" : "in_progress";
+  return { progress, doneCount: done, taskCount: total, status };
+}
+
+function summarize(tasks: Task[]): ProjectSummary {
+  return summarizeCounts({
+    done: tasks.filter((t) => t.status === "done").length,
+    todo: tasks.filter((t) => t.status === "todo").length,
+    total: tasks.length,
+  });
+}
+
 const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -109,6 +172,28 @@ export function createStore(db: Client) {
         args: [title, description],
       });
       return toProject(result.rows[0]);
+    },
+
+    /** 프로젝트 하나와 그 업무 목록(정렬됨), 진행률, 프로젝트 상태. 없으면 null. */
+    async getProject(id: number): Promise<ProjectDetail | null> {
+      const [projectResult, taskResult] = await db.batch(
+        [
+          { sql: "SELECT id, title, description, created_at FROM projects WHERE id = ?", args: [id] },
+          { sql: `SELECT ${TASK_COLUMNS} FROM tasks WHERE project_id = ? ORDER BY ${TASK_ORDER}`, args: [id] },
+        ],
+        "read",
+      );
+      if (projectResult.rows.length === 0) return null;
+      const tasks = taskResult.rows.map(toTask);
+      return { ...toProject(projectResult.rows[0]), tasks, ...summarize(tasks) };
+    },
+
+    async createTask(projectId: number, input: TaskInput): Promise<Task> {
+      const result = await db.execute({
+        sql: `INSERT INTO tasks (project_id, title, description, status, urgency) VALUES (?, ?, ?, ?, ?) RETURNING ${TASK_COLUMNS}`,
+        args: [projectId, input.title.trim(), input.description.trim(), input.status, input.urgency],
+      });
+      return toTask(result.rows[0]);
     },
   };
 }
