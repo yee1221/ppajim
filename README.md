@@ -55,7 +55,9 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Turso (libSQL) · Vit
 | 명령어 | 설명 |
 |---|---|
 | `npm run dev` | 개발 서버 실행 |
+| `npm run check` | 커밋 전 한 번에 점검: .env 파일 검사 + lint + 타입 검사 + 테스트 (GitHub Actions에서도 자동 실행) |
 | `npm test` | 테스트 실행 (메모리 DB 사용, 실제 Turso에 접속하지 않음) |
+| `npm run e2e` | 브라우저 테스트 (PC·휴대폰 화면, 로컬 임시 DB 사용). 처음 한 번 `npx playwright install chromium` 필요 |
 | `npm run build` | 배포용 빌드 |
 | `npm run lint` | 코드 검사 |
 | `npm run db:reset` | ⚠️ Turso의 모든 데이터를 지우고 데모 데이터로 되돌림 (발표 전 정리용) |

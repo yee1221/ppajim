@@ -7,5 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // e2e/ 는 Playwright가 돌린다
+    include: ["lib/**/*.test.ts"],
   },
 });

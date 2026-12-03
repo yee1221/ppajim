@@ -1,0 +1,20 @@
+# push·PR마다 비밀 파일 검사, lint, 타입 검사, 테스트를 돌린다.
+# 테스트는 메모리 DB를 쓰므로 Turso 접속 정보(시크릿)가 필요 없다.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check

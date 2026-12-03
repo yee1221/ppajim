@@ -15,8 +15,8 @@ function readEnv(name: EnvName): string {
 
 /** 환경변수로 Turso 클라이언트를 만든다. 서버(또는 로컬 스크립트)에서만 사용한다. */
 export function createTursoClient(): Client {
-  return createClient({
-    url: readEnv("TURSO_DATABASE_URL"),
-    authToken: readEnv("TURSO_AUTH_TOKEN"),
-  });
+  const url = readEnv("TURSO_DATABASE_URL");
+  // file: 주소는 로컬 SQLite 파일(브라우저 테스트용)이라 토큰이 필요 없다.
+  if (url.startsWith("file:")) return createClient({ url });
+  return createClient({ url, authToken: readEnv("TURSO_AUTH_TOKEN") });
 }
