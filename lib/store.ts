@@ -193,6 +193,35 @@ function toProject(row: Record<string, unknown>): Project {
 
 const PROJECT_COLUMNS = "id, title, description, created_at, due_date";
 
+/**
+ * 대시보드 프로젝트 순서 단계 (작을수록 위):
+ * 1 임박 & 미완료 긴급 업무 있음, 2 임박, 3 미완료 긴급 업무 있음, 4 나머지, 5 완료
+ */
+function projectRank(p: ProjectSummary, hasOpenUrgent: boolean): number {
+  if (p.status === "done") return 5;
+  if (p.imminent) return hasOpenUrgent ? 1 : 2;
+  return hasOpenUrgent ? 3 : 4;
+}
+
+/** 마감일 이른 순, 마감일 없으면 뒤 */
+function compareDueDates(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a < b ? -1 : 1;
+}
+
+type ProjectCard = Project & ProjectSummary;
+
+/** 날짜 우선 순서: 단계 → 마감일 → 진행률 낮은 순 (같으면 원래 순서 = 최근에 만든 순) */
+function compareProjects(a: ProjectCard, aUrgent: boolean, b: ProjectCard, bUrgent: boolean): number {
+  return (
+    projectRank(a, aUrgent) - projectRank(b, bUrgent) ||
+    compareDueDates(a.dueDate, b.dueDate) ||
+    a.progress - b.progress
+  );
+}
+
 /** 프로필: 한 사람이 쓰는 프로젝트와 업무 전체를 담는 단위 (GLOSSARY.md) */
 export type Profile = {
   id: number;
@@ -336,7 +365,8 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
             sql: `SELECT p.id, p.title, p.description, p.created_at, p.due_date,
                     COUNT(t.id) AS total,
                     COALESCE(SUM(t.status = 'done'), 0) AS done,
-                    COALESCE(SUM(t.status = 'todo'), 0) AS todo
+                    COALESCE(SUM(t.status = 'todo'), 0) AS todo,
+                    COALESCE(SUM(t.urgency = 'urgent' AND t.status != 'done'), 0) AS urgent_open
                   FROM projects p LEFT JOIN tasks t ON t.project_id = p.id
                   WHERE p.profile_id = ?
                   GROUP BY p.id
@@ -355,11 +385,18 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
       );
 
       const day = today();
-      const projects = projectResult.rows.map((row) => {
-        const project = toProject(row);
-        const counts = { done: Number(row.done), todo: Number(row.todo), total: Number(row.total) };
-        return { ...project, ...summarizeCounts(counts, project.dueDate, day) };
-      });
+      // 최근에 만든 순으로 읽은 뒤, 날짜 우선 순서로 다시 정렬한다 (sort는 같은 값이면 원래 순서를 지킨다)
+      const projects = projectResult.rows
+        .map((row) => {
+          const project = toProject(row);
+          const counts = { done: Number(row.done), todo: Number(row.todo), total: Number(row.total) };
+          return {
+            card: { ...project, ...summarizeCounts(counts, project.dueDate, day) },
+            hasOpenUrgent: Number(row.urgent_open) > 0,
+          };
+        })
+        .sort((a, b) => compareProjects(a.card, a.hasOpenUrgent, b.card, b.hasOpenUrgent))
+        .map(({ card }) => card);
       const urgentTasks = urgentResult.rows.map((row) => ({
         ...toTask(row),
         projectTitle: String(row.project_title),

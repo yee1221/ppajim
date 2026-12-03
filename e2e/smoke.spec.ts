@@ -62,6 +62,27 @@ test("마감일을 넣으면 D-day 배지가 보이고, 지우면 사라진다",
   await expect(due).toHaveCount(0);
 });
 
+test("대시보드는 날짜 우선: 새로 만든 임박 프로젝트가 여유 있는 긴급 프로젝트보다 위", async ({ page }) => {
+  await startNewProfile(page);
+  await page.getByRole("button", { name: "예시 프로젝트 불러오기" }).click();
+  await expect(page.getByText("총 3개")).toBeVisible();
+
+  // 오늘 마감, 긴급 업무 없음 → 2단계(임박). 예시의 타이포그래피 포스터(여유, 긴급 있음 → 3단계)보다 위
+  await page.getByRole("button", { name: "+ 새 프로젝트" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "새 프로젝트" });
+  await dialog.getByLabel("제목").fill("오늘 마감 과제");
+  await dialog.getByLabel("마감일").fill(seoulDatePlus(0));
+  await dialog.getByRole("button", { name: "저장" }).click();
+  await expect(dialog).toBeHidden();
+
+  const cards = page.locator("section", { hasText: "프로젝트 목록" }).getByRole("listitem");
+  await expect(cards.nth(0)).toContainText("웹앱 기획서비스");
+  await expect(cards.nth(1)).toContainText("오늘 마감 과제");
+  await expect(cards.nth(1)).toContainText("D-day");
+  await expect(cards.nth(2)).toContainText("타이포그래피 포스터");
+  await expect(cards.nth(3)).toContainText("공모전 브랜딩");
+});
+
 test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시보드", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
