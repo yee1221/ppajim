@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getStore } from "@/lib/db";
 import { getCurrentProfile } from "@/lib/profile-session";
 import { STATUS_LABEL } from "@/lib/labels";
+import { LoadDemoButton } from "@/components/load-demo-button";
 import { NewProjectButton } from "@/components/new-project-button";
 import { ProgressBar } from "@/components/progress-bar";
 import { StartScreen } from "@/components/start-screen";
@@ -83,6 +84,7 @@ async function Dashboard({ profileId }: { profileId: number }) {
           <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-white p-10 text-center">
             <p className="text-sm text-zinc-500">아직 프로젝트가 없어요.</p>
             <NewProjectButton />
+            <LoadDemoButton />
           </div>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2">

@@ -121,3 +121,11 @@ export async function setTaskUrgencyAction(taskId: number, urgency: Urgency): Pr
     await store.setTaskUrgency(taskId, urgency);
   });
 }
+
+/** 예시 프로젝트 불러오기: 프로젝트가 없는 프로필에만 데모 데이터를 넣는다. */
+export async function loadDemoAction(): Promise<ActionResult> {
+  return run(async () => {
+    const store = await profileStore();
+    await store.loadDemo();
+  });
+}

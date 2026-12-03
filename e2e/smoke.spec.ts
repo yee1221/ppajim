@@ -31,6 +31,15 @@ test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시�
   await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
 });
 
+test("예시 프로젝트를 불러오면 데모 데이터와 숫자 카드가 보인다", async ({ page }) => {
+  await startNewProfile(page);
+  await page.getByRole("button", { name: "예시 프로젝트 불러오기" }).click();
+  await expect(page.getByRole("link", { name: /웹앱 기획서비스/ }).first()).toBeVisible();
+  await expect(page.getByText("총 3개")).toBeVisible();
+  // 프로젝트가 생기면 버튼은 사라진다
+  await expect(page.getByRole("button", { name: "예시 프로젝트 불러오기" })).toHaveCount(0);
+});
+
 test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async ({ page }, testInfo) => {
   const title = `E2E ${testInfo.project.name} ${Date.now()}`;
   await startNewProfile(page);

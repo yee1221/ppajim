@@ -378,6 +378,30 @@ function createProfileStore(db: Client, profileId: number) {
       });
     },
 
+    /**
+     * 예시 프로젝트 불러오기: 프로젝트가 하나도 없을 때만 데모 데이터를 넣는다. 넣었으면 true.
+     * 버튼을 두 번 눌러도 한 번만 들어가도록, 확인과 삽입을 하나의 쓰기 묶음에서 한다:
+     * 첫 문장이 "프로젝트가 없을 때만" 이 묶음의 표식을 프로필에 남기고, 나머지 문장은 그 표식이 있을 때만 실행된다.
+     */
+    async loadDemo(): Promise<boolean> {
+      const token = crypto.randomUUID();
+      const [marked] = await db.batch(
+        [
+          {
+            sql: `UPDATE profiles SET demo_token = ?
+                  WHERE id = ? AND NOT EXISTS (SELECT 1 FROM projects WHERE profile_id = ?)`,
+            args: [token, profileId, profileId],
+          },
+          ...demoStatements(profileId, {
+            sql: "EXISTS (SELECT 1 FROM profiles WHERE id = ? AND demo_token = ?)",
+            args: [profileId, token],
+          }),
+        ],
+        "write",
+      );
+      return marked.rowsAffected > 0;
+    },
+
     /** 이 프로필의 프로젝트·업무를 모두 지우고 데모 데이터로 되돌린다 (npm run db:reset) */
     async resetToDemo(): Promise<void> {
       await db.batch(

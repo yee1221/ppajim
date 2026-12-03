@@ -452,21 +452,60 @@ describe("대시보드 요약", () => {
   });
 });
 
-describe("데모 초기화", () => {
-  async function snapshot(target: ProfileStore) {
-    const projects = await target.listProjects();
-    return Promise.all(
-      projects.map(async (p) => {
-        const detail = (await target.getProject(p.id))!;
-        return {
-          title: detail.title,
-          description: detail.description,
-          tasks: detail.tasks.map(({ title, description, status, urgency }) => ({ title, description, status, urgency })),
-        };
-      }),
-    );
-  }
+async function snapshot(target: ProfileStore) {
+  const projects = await target.listProjects();
+  return Promise.all(
+    projects.map(async (p) => {
+      const detail = (await target.getProject(p.id))!;
+      return {
+        title: detail.title,
+        description: detail.description,
+        tasks: detail.tasks.map(({ title, description, status, urgency }) => ({ title, description, status, urgency })),
+      };
+    }),
+  );
+}
 
+describe("예시 프로젝트 불러오기", () => {
+  it("빈 프로필에 데모 프로젝트를 데모 목록 순서대로 넣는다", async () => {
+    expect(await mine.loadDemo()).toBe(true);
+    const projects = await snapshot(mine);
+    expect(projects.map((p) => p.title)).toEqual(["웹앱 기획서비스", "타이포그래피 포스터", "공모전 브랜딩"]);
+    expect(projects[0].tasks.map((t) => t.title)).toEqual(["Turso DB 연결", "Vercel 배포", "발표 자료 준비", "기획서 작성", "화면 스케치"]);
+  });
+
+  it("두 번 불러도 한 번만 들어간다", async () => {
+    await Promise.all([mine.loadDemo(), mine.loadDemo()]);
+    expect(await mine.loadDemo()).toBe(false);
+    expect(await mine.listProjects()).toHaveLength(3);
+  });
+
+  it("프로젝트가 하나라도 있으면 아무것도 넣지 않는다", async () => {
+    const mineOnly = await mine.createProject({ title: "내 것", description: "" });
+    expect(await mine.loadDemo()).toBe(false);
+    expect((await mine.listProjects()).map((p) => p.id)).toEqual([mineOnly.id]);
+    expect((await mine.getProject(mineOnly.id))?.tasks).toEqual([]);
+  });
+
+  it("모두 지운 뒤에는 다시 불러올 수 있다", async () => {
+    await mine.loadDemo();
+    for (const project of await mine.listProjects()) await mine.deleteProject(project.id);
+    expect(await mine.loadDemo()).toBe(true);
+    expect(await mine.listProjects()).toHaveLength(3);
+  });
+
+  it("다른 프로필에는 아무것도 들어가지 않는다", async () => {
+    const { profile } = await store.createProfile();
+    const other = store.forProfile(profile.id);
+    await mine.loadDemo();
+    expect(await other.listProjects()).toEqual([]);
+    // 다른 프로필은 따로 불러올 수 있다
+    expect(await other.loadDemo()).toBe(true);
+    expect(await mine.listProjects()).toHaveLength(3);
+  });
+});
+
+describe("데모 초기화", () => {
   it("그 프로필의 데이터를 지우고 데모 목록 순서대로 데모를 넣는다", async () => {
     const added = await mine.createProject({ title: "내가 만든 것", description: "" });
     await mine.createTask(added.id, { title: "x", description: "", status: "todo", urgency: "urgent" });

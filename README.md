@@ -48,7 +48,7 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Turso (libSQL) · Vit
    npm run dev
    ```
 
-   처음 실행하면 테이블이 자동으로 만들어지고 데모 데이터가 한 번 들어갑니다.
+   처음 실행하면 테이블이 자동으로 만들어집니다. 첫 화면에서 **새로 시작하기**를 누르면 내 프로필이 생기고, 빈 대시보드의 **예시 프로젝트 불러오기**로 데모 데이터를 넣을 수 있습니다.
 
 ## 명령어
 
@@ -60,7 +60,7 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Turso (libSQL) · Vit
 | `npm run e2e` | 브라우저 테스트 (PC·휴대폰 화면, 로컬 임시 DB 사용). 처음 한 번 `npx playwright install chromium` 필요 |
 | `npm run build` | 배포용 빌드 |
 | `npm run lint` | 코드 검사 |
-| `npm run db:reset` | ⚠️ Turso의 모든 데이터를 지우고 데모 데이터로 되돌림 (발표 전 정리용) |
+| `npm run db:reset -- <프로필 코드>` | ⚠️ 그 프로필의 데이터만 지우고 데모 데이터로 되돌림 (발표 전 정리용). 다른 프로필은 그대로 |
 
 ## 배포 (Vercel)
 
