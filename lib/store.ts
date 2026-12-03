@@ -254,6 +254,18 @@ export function createStore(db: Client) {
       if (result.rowsAffected === 0) throw new ValidationError("업무를 찾을 수 없어요.");
     },
 
+    async setTaskStatus(id: number, status: TaskStatus): Promise<void> {
+      if (!isTaskStatus(status)) throw new ValidationError("진행 상태 값이 올바르지 않아요.");
+      const result = await db.execute({ sql: "UPDATE tasks SET status = ? WHERE id = ?", args: [status, id] });
+      if (result.rowsAffected === 0) throw new ValidationError("업무를 찾을 수 없어요.");
+    },
+
+    async setTaskUrgency(id: number, urgency: Urgency): Promise<void> {
+      if (!isUrgency(urgency)) throw new ValidationError("긴급도 값이 올바르지 않아요.");
+      const result = await db.execute({ sql: "UPDATE tasks SET urgency = ? WHERE id = ?", args: [urgency, id] });
+      if (result.rowsAffected === 0) throw new ValidationError("업무를 찾을 수 없어요.");
+    },
+
     async deleteTask(id: number): Promise<void> {
       await db.execute({ sql: "DELETE FROM tasks WHERE id = ?", args: [id] });
     },

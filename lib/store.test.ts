@@ -262,3 +262,42 @@ describe("업무 추가·수정·삭제", () => {
     expect(detail.progress).toBe(0);
   });
 });
+
+describe("진행 상태·긴급도 바로 바꾸기", () => {
+  let projectId: number;
+  let taskId: number;
+
+  beforeEach(async () => {
+    await store.prepare();
+    projectId = (await store.createProject({ title: "졸업 전시", description: "" })).id;
+    taskId = (await store.createTask(projectId, { title: "포스터", description: "시안", status: "todo", urgency: "normal" })).id;
+  });
+
+  const task = async () => (await store.getProject(projectId))!.tasks.find((t) => t.id === taskId)!;
+
+  it("진행 상태만 바꾸면 다른 값은 그대로이고 진행률이 반영된다", async () => {
+    await store.setTaskStatus(taskId, "done");
+    expect(await task()).toMatchObject({ title: "포스터", description: "시안", status: "done", urgency: "normal" });
+    expect((await store.getProject(projectId))!.progress).toBe(100);
+    await store.setTaskStatus(taskId, "todo");
+    expect((await task()).status).toBe("todo");
+  });
+
+  it("긴급도만 바꾸면 다른 값은 그대로이고 정렬이 반영된다", async () => {
+    await store.createTask(projectId, { title: "먼저 추가한 일반", description: "", status: "todo", urgency: "normal" });
+    // 포스터가 먼저 추가돼서 위에 있음 → 다른 업무를 긴급으로 올리면 맨 위로
+    const other = (await store.getProject(projectId))!.tasks[1];
+    await store.setTaskUrgency(other.id, "urgent");
+    const detail = (await store.getProject(projectId))!;
+    expect(detail.tasks.map((t) => t.title)).toEqual(["먼저 추가한 일반", "포스터"]);
+    expect(detail.tasks[0]).toMatchObject({ urgency: "urgent", status: "todo" });
+  });
+
+  it("잘못된 값이나 없는 업무는 거부한다", async () => {
+    await expect(store.setTaskStatus(taskId, "finished" as never)).rejects.toThrow("진행 상태");
+    await expect(store.setTaskUrgency(taskId, "high" as never)).rejects.toThrow("긴급도");
+    await expect(store.setTaskStatus(99999, "done")).rejects.toThrow("업무를 찾을 수 없어요");
+    await expect(store.setTaskUrgency(99999, "urgent")).rejects.toThrow("업무를 찾을 수 없어요");
+    expect(await task()).toMatchObject({ status: "todo", urgency: "normal" });
+  });
+});

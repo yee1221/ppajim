@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getStore } from "@/lib/db";
-import { ValidationError, type TaskInput } from "@/lib/store";
+import { ValidationError, type TaskInput, type TaskStatus, type Urgency } from "@/lib/store";
 
 /** 모달 폼이 받는 결과. ok가 false면 error를 화면에 보여 준다. */
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -86,5 +86,19 @@ export async function deleteTaskAction(taskId: number): Promise<ActionResult> {
   return run(async () => {
     const store = await getStore();
     await store.deleteTask(taskId);
+  });
+}
+
+export async function setTaskStatusAction(taskId: number, status: TaskStatus): Promise<ActionResult> {
+  return run(async () => {
+    const store = await getStore();
+    await store.setTaskStatus(taskId, status);
+  });
+}
+
+export async function setTaskUrgencyAction(taskId: number, urgency: Urgency): Promise<ActionResult> {
+  return run(async () => {
+    const store = await getStore();
+    await store.setTaskUrgency(taskId, urgency);
   });
 }
