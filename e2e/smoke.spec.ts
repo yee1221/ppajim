@@ -29,6 +29,39 @@ async function createProject(page: Page, title: string) {
   await expect(dialog).toBeHidden();
 }
 
+/** 한국 날짜로 오늘부터 days일 뒤 (YYYY-MM-DD) */
+function seoulDatePlus(days: number): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+test("마감일을 넣으면 D-day 배지가 보이고, 지우면 사라진다", async ({ page }, testInfo) => {
+  const title = `마감 있는 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+  await startNewProfile(page);
+  await page.getByRole("button", { name: "+ 새 프로젝트" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "새 프로젝트" });
+  await dialog.getByLabel("제목").fill(title);
+  await dialog.getByLabel("마감일").fill(seoulDatePlus(1));
+  await dialog.getByRole("button", { name: "저장" }).click();
+  await expect(dialog).toBeHidden();
+
+  const card = page.getByRole("link", { name: new RegExp(title) });
+  await expect(card).toContainText("D-1");
+  await card.click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  const due = page.getByText(/^마감 \d+월 \d+일/);
+  await expect(due).toContainText("D-1");
+
+  await page.getByRole("button", { name: "수정" }).click();
+  const edit = page.getByRole("dialog", { name: "프로젝트 수정" });
+  await expect(edit.getByLabel("마감일")).toHaveValue(seoulDatePlus(1));
+  await edit.getByLabel("마감일").fill("");
+  await edit.getByRole("button", { name: "저장" }).click();
+  await expect(edit).toBeHidden();
+  await expect(due).toHaveCount(0);
+});
+
 test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시보드", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();

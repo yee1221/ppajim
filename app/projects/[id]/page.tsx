@@ -7,6 +7,8 @@ import { AddTaskButton } from "@/components/add-task-button";
 import { TaskItem } from "@/components/task-item";
 import { ProgressBar } from "@/components/progress-bar";
 import { ProjectActions } from "@/components/project-actions";
+import { DueBadge } from "@/components/badges";
+import { formatDueDate } from "@/lib/labels";
 
 export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   return (
@@ -39,6 +41,12 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
       <section className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-bold text-title">{project.title}</h1>
+          {project.dueDate && (
+            <p className="mt-1 flex items-center gap-2 text-sm text-zinc-600">
+              마감 {formatDueDate(project.dueDate)}
+              <DueBadge daysLeft={project.daysLeft} imminent={project.imminent} status={project.status} />
+            </p>
+          )}
           {project.description && (
             <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-500">{project.description}</p>
           )}

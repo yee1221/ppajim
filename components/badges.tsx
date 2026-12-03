@@ -22,3 +22,16 @@ export function UrgencyBadge({ urgency }: { urgency: Urgency }) {
 export function StatusBadge({ status }: { status: TaskStatus }) {
   return <span className={`${BASE} ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>;
 }
+
+type DueBadgeProps = { daysLeft: number | null; imminent: boolean; status: TaskStatus };
+
+/**
+ * 마감까지 남은 일수 배지: D-5, D-day, 마감 지남. 임박 프로젝트는 빨간색.
+ * 마감일이 없거나 프로젝트가 완료면 아무것도 그리지 않는다.
+ */
+export function DueBadge({ daysLeft, imminent, status }: DueBadgeProps) {
+  if (daysLeft === null || status === "done") return null;
+  const label = daysLeft < 0 ? "마감 지남" : daysLeft === 0 ? "D-day" : `D-${daysLeft}`;
+  const style = imminent ? "bg-red-600 text-white border-red-600" : "bg-white text-zinc-600 border-zinc-300";
+  return <span className={`${BASE} ${style}`}>{label}</span>;
+}

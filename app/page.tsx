@@ -8,7 +8,7 @@ import { NewProfileNotice } from "@/components/new-profile-notice";
 import { NewProjectButton } from "@/components/new-project-button";
 import { ProgressBar } from "@/components/progress-bar";
 import { StartScreen } from "@/components/start-screen";
-import { StatusBadge, UrgencyBadge } from "@/components/badges";
+import { DueBadge, StatusBadge, UrgencyBadge } from "@/components/badges";
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   // 쿠키(이 기기의 프로필), 주소, DB는 요청마다 새로 읽어야 하므로 Suspense 안에서 읽는다 (cacheComponents)
@@ -113,7 +113,10 @@ async function Dashboard({ profileId }: { profileId: number }) {
                     <ProgressBar value={project.progress} />
                     <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
                       <span>{project.taskCount}개 업무</span>
-                      <StatusBadge status={project.status} />
+                      <span className="flex items-center gap-1.5">
+                        <DueBadge daysLeft={project.daysLeft} imminent={project.imminent} status={project.status} />
+                        <StatusBadge status={project.status} />
+                      </span>
                     </div>
                   </div>
                 </Link>

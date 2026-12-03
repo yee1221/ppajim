@@ -652,3 +652,96 @@ describe("데모 초기화", () => {
     ]);
   });
 });
+
+describe("마감일", () => {
+  // 한국 시간 2026-12-04(금) 12:00
+  const NOW = new Date("2026-12-04T03:00:00Z");
+  let dated: ProfileStore;
+  let datedStore: Store;
+
+  beforeEach(async () => {
+    datedStore = createStore(client, { now: () => NOW });
+    const { profile } = await datedStore.createProfile();
+    dated = datedStore.forProfile(profile.id);
+  });
+
+  const make = (dueDate: string, title = "과제") => dated.createProject({ title, description: "", dueDate });
+
+  it("마감일을 저장하고, 수정으로 바꾸거나 지울 수 있다", async () => {
+    const { id, dueDate } = await make("2026-12-08");
+    expect(dueDate).toBe("2026-12-08");
+    await dated.updateProject(id, { title: "과제", description: "", dueDate: "2026-12-20" });
+    expect((await dated.getProject(id))?.dueDate).toBe("2026-12-20");
+    await dated.updateProject(id, { title: "과제", description: "", dueDate: "" });
+    expect((await dated.getProject(id))?.dueDate).toBeNull();
+  });
+
+  it("마감일은 선택 사항이다", async () => {
+    expect((await dated.createProject({ title: "과제", description: "" })).dueDate).toBeNull();
+    expect((await make("  ")).dueDate).toBeNull();
+  });
+
+  it("형식이 틀리거나 없는 날짜는 거부하고, 지난 날짜는 허용한다", async () => {
+    for (const bad of ["2026/12/08", "12-08", "2026-13-01", "2026-02-30", "내일"]) {
+      await expect(make(bad), bad).rejects.toThrow("마감일 형식이 올바르지 않아요");
+    }
+    await expect(make("2026-11-01")).resolves.toMatchObject({ dueDate: "2026-11-01" });
+  });
+
+  it("남은 일수와 임박: D-3은 임박이 아니고, D-2·D-day·지난 날은 임박이다", async () => {
+    const cases: [string, number, boolean][] = [
+      ["2026-12-07", 3, false],
+      ["2026-12-06", 2, true],
+      ["2026-12-04", 0, true],
+      ["2026-12-01", -3, true],
+    ];
+    for (const [due, daysLeft, imminent] of cases) {
+      const { id } = await make(due);
+      expect(await dated.getProject(id), due).toMatchObject({ daysLeft, imminent });
+    }
+    const { id } = await dated.createProject({ title: "없음", description: "" });
+    expect(await dated.getProject(id)).toMatchObject({ daysLeft: null, imminent: false });
+  });
+
+  it("완료된 프로젝트는 마감이 지나도 임박이 아니다", async () => {
+    const { id } = await make("2026-12-01");
+    await dated.createTask(id, { title: "끝", description: "", status: "done", urgency: "urgent" });
+    expect(await dated.getProject(id)).toMatchObject({ status: "done", imminent: false });
+  });
+
+  it("대시보드 프로젝트 카드에도 남은 일수와 임박이 온다", async () => {
+    await make("2026-12-05");
+    const [card] = (await dated.getDashboard()).projects;
+    expect(card).toMatchObject({ dueDate: "2026-12-05", daysLeft: 1, imminent: true });
+  });
+
+  it("날짜는 한국 시간으로 센다 (UTC 15:00이면 한국은 다음 날 0시)", async () => {
+    const before = createStore(client, { now: () => new Date("2026-12-04T14:59:00Z") });
+    const after = createStore(client, { now: () => new Date("2026-12-04T15:00:00Z") });
+    const { profile } = await before.createProfile();
+    const { id } = await before.forProfile(profile.id).createProject({ title: "과제", description: "", dueDate: "2026-12-06" });
+    expect((await before.forProfile(profile.id).getProject(id))?.daysLeft).toBe(2);
+    expect((await after.forProfile(profile.id).getProject(id))?.daysLeft).toBe(1);
+  });
+
+  it("예시 프로젝트는 불러온 날 기준으로 마감일이 들어간다", async () => {
+    await dated.loadDemo();
+    const byTitle = Object.fromEntries((await dated.listProjects()).map((p) => [p.title, p.dueDate]));
+    expect(byTitle).toEqual({ "웹앱 기획서비스": "2026-12-05", "타이포그래피 포스터": "2026-12-09", "공모전 브랜딩": null });
+  });
+
+  it("마감일 칸이 없는 예전 DB를 준비하면 칸이 추가되고 데이터가 남는다", async () => {
+    const old = createClient({ url: ":memory:" });
+    const oldStore = createStore(old);
+    await oldStore.prepare();
+    const { profile } = await oldStore.createProfile();
+    await oldStore.forProfile(profile.id).createProject({ title: "예전", description: "" });
+    // 마감일 기능 이전 모양으로 되돌린다
+    await old.execute("ALTER TABLE projects DROP COLUMN due_date");
+
+    await oldStore.prepare();
+    await oldStore.prepare();
+    const [project] = await oldStore.forProfile(profile.id).listProjects();
+    expect(project).toMatchObject({ title: "예전", dueDate: null });
+  });
+});

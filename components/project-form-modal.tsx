@@ -8,7 +8,7 @@ import { Modal } from "./modal";
 type ProjectFormModalProps = {
   heading: string;
   action: (formData: FormData) => Promise<ActionResult>;
-  initial?: { title: string; description: string };
+  initial?: { title: string; description: string; dueDate: string | null };
   onClose: () => void;
 };
 
@@ -46,6 +46,18 @@ export function ProjectFormModal({ heading, action, initial, onClose }: ProjectF
             rows={3}
             placeholder="선택 사항이에요"
             className="resize-none rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700">
+          <span>
+            마감일 <span className="font-normal text-zinc-400">(선택)</span>
+          </span>
+          <input
+            type="date"
+            name="dueDate"
+            defaultValue={initial?.dueDate ?? ""}
+            className="rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
           />
         </label>
 
