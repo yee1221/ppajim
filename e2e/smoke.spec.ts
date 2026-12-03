@@ -2,11 +2,23 @@ import { expect, test, type Page } from "@playwright/test";
 
 // 브라우저에서 실제로 눌러 보는 핵심 흐름. 로컬 테스트 DB만 사용한다.
 
-/** 시작 화면에서 새 프로필을 만들고 대시보드가 뜰 때까지 기다린다. */
-async function startNewProfile(page: Page) {
+/** 시작 화면에서 새 프로필을 만들고, 코드 안내를 닫은 뒤 프로필 코드를 돌려준다. */
+async function startNewProfile(page: Page): Promise<string> {
   await page.goto("/");
   await page.getByRole("button", { name: "새로 시작하기" }).click();
+  const notice = page.getByRole("dialog", { name: "내 프로필이 만들어졌어요" });
+  const code = (await notice.locator("code").textContent())!.trim();
+  await notice.getByRole("button", { name: "적어 뒀어요" }).click();
+  await expect(notice).toBeHidden();
   await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
+  return code;
+}
+
+/** 시작 화면에서 프로필 코드로 프로필을 연다. */
+async function openProfile(page: Page, code: string) {
+  await page.goto("/");
+  await page.getByLabel("프로필 코드").fill(code);
+  await page.getByRole("button", { name: "열기" }).click();
 }
 
 async function createProject(page: Page, title: string) {
@@ -29,6 +41,58 @@ test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시�
   // 다시 접속해도 같은 프로필이 열려 있다
   await page.reload();
   await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
+});
+
+test("새로 시작하면 프로필 코드 안내가 한 번만 뜬다", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "새로 시작하기" }).click();
+  const notice = page.getByRole("dialog", { name: "내 프로필이 만들어졌어요" });
+  await expect(notice.locator("code")).toHaveText(/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
+  await expect(notice).toContainText("잃어버리면 되찾을 수 없어요");
+  await expect(page).toHaveURL("/");
+
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await notice.getByRole("button", { name: "복사" }).click();
+  await expect(notice.getByRole("button", { name: "복사했어요" })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  await expect(notice.locator("code")).toHaveText(copied);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+});
+
+test("다른 기기에서 프로필 코드를 입력하면 같은 프로젝트가 보인다", async ({ browser }, testInfo) => {
+  const a = await browser.newContext({ ...testInfo.project.use });
+  const b = await browser.newContext({ ...testInfo.project.use });
+  try {
+    const pageA = await a.newPage();
+    const pageB = await b.newPage();
+    const title = `함께 볼 프로젝트 ${testInfo.project.name} ${Date.now()}`;
+    const code = await startNewProfile(pageA);
+    await createProject(pageA, title);
+
+    // 소문자, `-` 없이 입력해도 열린다
+    await openProfile(pageB, code.toLowerCase().replaceAll("-", ""));
+    await expect(pageB.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
+    await expect(pageB.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
+
+test("없는 코드나 빈 칸은 안내만 보여 주고 열지 않는다", async ({ page }) => {
+  // Next.js의 화면 전환 안내도 alert 역할이라, 코드 입력 폼 안에서만 찾는다
+  const form = page.locator("form", { has: page.getByLabel("프로필 코드") });
+  await page.goto("/");
+  await page.getByRole("button", { name: "열기" }).click();
+  await expect(form.getByRole("alert")).toHaveText("코드를 입력해 주세요.");
+
+  await openProfile(page, "2222-2222-2222");
+  await expect(form.getByRole("alert")).toHaveText("없는 코드예요. 다시 확인해 주세요.");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
 });
 
 test("예시 프로젝트를 불러오면 데모 데이터와 숫자 카드가 보인다", async ({ page }) => {

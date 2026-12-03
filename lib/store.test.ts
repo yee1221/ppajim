@@ -101,6 +101,42 @@ describe("프로필 만들기", () => {
   });
 });
 
+describe("코드로 프로필 찾기", () => {
+  let code: string;
+  let profileId: number;
+
+  beforeEach(async () => {
+    const created = await store.createProfile();
+    code = created.code;
+    profileId = created.profile.id;
+  });
+
+  it("소문자, `-` 없이, 앞뒤 공백이 있어도 찾는다", async () => {
+    for (const typed of [code.toLowerCase(), code.replaceAll("-", ""), `  ${code}\n`, code.replaceAll("-", " ")]) {
+      expect((await store.findProfileByCode(typed))?.id, typed).toBe(profileId);
+    }
+  });
+
+  it("글자 수가 틀리면 찾지 못한다", async () => {
+    expect(await store.findProfileByCode(code.slice(0, -1))).toBeNull();
+    expect(await store.findProfileByCode(`${code}A`)).toBeNull();
+    expect(await store.findProfileByCode("")).toBeNull();
+  });
+
+  it("쓰지 않는 글자(0, O, 1, I, L)가 들어 있으면 찾지 못한다", async () => {
+    for (const bad of ["0", "O", "1", "I", "L"]) {
+      expect(await store.findProfileByCode(`${bad}${code.slice(1)}`)).toBeNull();
+    }
+  });
+
+  it("형식은 맞지만 없는 코드는 찾지 못한다", async () => {
+    const other = code.startsWith("2") ? `3${code.slice(1)}` : `2${code.slice(1)}`;
+    expect(await store.findProfileByCode(other)).toBeNull();
+    // 찾기를 시도했다고 그 코드의 프로필이 생기지 않는다
+    expect(await store.findProfileByCode(other)).toBeNull();
+  });
+});
+
 describe("프로필 분리", () => {
   let other: ProfileStore;
   let theirs: number;

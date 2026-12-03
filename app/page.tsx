@@ -4,24 +4,26 @@ import { getStore } from "@/lib/db";
 import { getCurrentProfile } from "@/lib/profile-session";
 import { STATUS_LABEL } from "@/lib/labels";
 import { LoadDemoButton } from "@/components/load-demo-button";
+import { NewProfileNotice } from "@/components/new-profile-notice";
 import { NewProjectButton } from "@/components/new-project-button";
 import { ProgressBar } from "@/components/progress-bar";
 import { StartScreen } from "@/components/start-screen";
 import { StatusBadge, UrgencyBadge } from "@/components/badges";
 
-export default function HomePage() {
-  // 쿠키(이 기기의 프로필)와 DB는 요청마다 새로 읽어야 하므로 Suspense 안에서 읽는다 (cacheComponents)
+export default function HomePage({ searchParams }: PageProps<"/">) {
+  // 쿠키(이 기기의 프로필), 주소, DB는 요청마다 새로 읽어야 하므로 Suspense 안에서 읽는다 (cacheComponents)
   return (
     <Suspense fallback={<p className="text-sm text-zinc-400">불러오는 중…</p>}>
-      <Home />
+      <Home searchParams={searchParams} />
     </Suspense>
   );
 }
 
 /** 프로필이 없으면 시작 화면, 있으면 그 프로필의 대시보드 */
-async function Home() {
+async function Home({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const current = await getCurrentProfile();
   if (!current) return <StartScreen />;
+  const justCreated = (await searchParams).new === "1";
 
   return (
     <div className="flex flex-col gap-8">
@@ -34,6 +36,7 @@ async function Home() {
         <NewProjectButton />
       </section>
       <Dashboard profileId={current.profile.id} />
+      {justCreated && <NewProfileNotice code={current.code} />}
     </div>
   );
 }

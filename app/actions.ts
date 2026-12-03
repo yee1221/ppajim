@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getStore } from "@/lib/db";
+import { formatProfileCode, normalizeProfileCode } from "@/lib/profile-code";
 import { getCurrentProfile, rememberProfile } from "@/lib/profile-session";
 import { ValidationError, type ProfileStore, type TaskInput, type TaskStatus, type Urgency } from "@/lib/store";
 
@@ -41,6 +42,26 @@ export async function startNewProfileAction(): Promise<ActionResult> {
     const store = await getStore();
     const { code } = await store.createProfile();
     await rememberProfile(code);
+  });
+  // ?new=1: 대시보드에서 프로필 코드 안내를 한 번 보여 준다
+  if (result.ok) redirect("/?new=1");
+  return result;
+}
+
+/**
+ * 프로필 열기: 입력한 프로필 코드의 프로필을 이 기기에서 연다.
+ * 지금 열린 프로필의 데이터는 합치지 않고 그대로 둔다. 없는 코드면 아무것도 바꾸지 않는다.
+ */
+export async function openProfileAction(formData: FormData): Promise<ActionResult> {
+  const result = await run(async () => {
+    const typed = text(formData, "code");
+    if (!typed.trim()) throw new ValidationError("코드를 입력해 주세요.");
+    const store = await getStore();
+    const profile = await store.findProfileByCode(typed);
+    if (!profile) throw new ValidationError("없는 코드예요. 다시 확인해 주세요.");
+    const current = await getCurrentProfile();
+    if (current?.profile.id === profile.id) throw new ValidationError("이미 열려 있는 프로필이에요.");
+    await rememberProfile(formatProfileCode(normalizeProfileCode(typed)!));
   });
   if (result.ok) redirect("/");
   return result;

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { startNewProfileAction, type ActionResult } from "@/app/actions";
+import { OpenProfileForm } from "./open-profile-form";
 
 /** 프로필이 없는 방문자에게 보여 주는 첫 화면: 새로 시작하기 / 코드 입력하기 */
 export function StartScreen() {
@@ -37,6 +38,12 @@ export function StartScreen() {
             {startState.error}
           </p>
         )}
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5">
+        <h2 className="font-semibold text-zinc-900">다른 기기에서 쓰던 프로필이 있어요</h2>
+        <p className="text-sm text-zinc-500">그 기기의 &lsquo;내 프로필&rsquo;에 있는 프로필 코드를 입력하세요.</p>
+        <OpenProfileForm />
       </section>
     </div>
   );
