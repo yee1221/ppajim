@@ -12,7 +12,7 @@ export function NewProjectButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand"
+        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
       >
         + 새 프로젝트
       </button>
