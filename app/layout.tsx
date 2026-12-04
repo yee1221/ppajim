@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { AppShell } from "@/components/app-shell";
+import { getStore } from "@/lib/db";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,24 +12,23 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-zinc-50">
-        <header className="border-b border-zinc-200 bg-white">
-          <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between px-4 sm:px-6">
-            <Link href="/" className="text-xl font-extrabold tracking-tight text-title">
-              빠짐표
-            </Link>
-            <span className="text-xs font-medium tracking-wide text-zinc-500">
-              MY PROJECT SPACE
-            </span>
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
-          {children}
-        </main>
-        <footer className="py-6 text-center text-xs text-zinc-400">
-          빠짐표 · 프로젝트의 진행 과정을 기록하다.
-        </footer>
+      <body className="min-h-full bg-zinc-50">
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-zinc-50 px-4 pt-20 text-sm text-zinc-400 sm:px-6 md:pl-[264px] md:pt-8">
+              불러오는 중…
+            </div>
+          }
+        >
+          <AppLayout>{children}</AppLayout>
+        </Suspense>
       </body>
     </html>
   );
+}
+
+async function AppLayout({ children }: { children: ReactNode }) {
+  const store = await getStore();
+  const projects = (await store.getProjectSummaries()).filter((project) => project.status !== "done");
+  return <AppShell projects={projects}>{children}</AppShell>;
 }

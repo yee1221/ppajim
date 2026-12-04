@@ -33,6 +33,7 @@ export async function createProjectAction(formData: FormData): Promise<ActionRes
     await store.createProject({
       title: text(formData, "title"),
       description: text(formData, "description"),
+      dueDate: text(formData, "dueDate") || null,
     });
   });
 }
@@ -43,6 +44,7 @@ export async function updateProjectAction(id: number, formData: FormData): Promi
     await store.updateProject(id, {
       title: text(formData, "title"),
       description: text(formData, "description"),
+      dueDate: text(formData, "dueDate") || null,
     });
   });
 }
@@ -65,6 +67,7 @@ function taskInput(formData: FormData): TaskInput {
     description: text(formData, "description"),
     status: text(formData, "status") as TaskInput["status"],
     urgency: text(formData, "urgency") as TaskInput["urgency"],
+    dueDate: text(formData, "dueDate") || null,
   };
 }
 

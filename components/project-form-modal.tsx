@@ -8,7 +8,7 @@ import { Modal } from "./modal";
 type ProjectFormModalProps = {
   heading: string;
   action: (formData: FormData) => Promise<ActionResult>;
-  initial?: { title: string; description: string };
+  initial?: { title: string; description: string; dueDate: string | null };
   onClose: () => void;
 };
 
@@ -34,7 +34,7 @@ export function ProjectFormModal({ heading, action, initial, onClose }: ProjectF
             maxLength={TITLE_MAX}
             autoFocus
             placeholder="예: 웹앱 기획서비스"
-            className="rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
+            className="min-h-11 rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700">
@@ -45,7 +45,16 @@ export function ProjectFormModal({ heading, action, initial, onClose }: ProjectF
             maxLength={DESCRIPTION_MAX}
             rows={3}
             placeholder="선택 사항이에요"
-            className="resize-none rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
+            className="min-h-11 resize-none rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700">
+          마감일 <span className="font-normal text-zinc-400">(선택)</span>
+          <input
+            name="dueDate"
+            type="date"
+            defaultValue={initial?.dueDate ?? ""}
+            className="min-h-11 rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
           />
         </label>
 
@@ -59,14 +68,14 @@ export function ProjectFormModal({ heading, action, initial, onClose }: ProjectF
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
+            className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
           >
             취소
           </button>
           <button
             type="submit"
             disabled={pending}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+            className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
           >
             {pending ? "저장 중…" : "저장"}
           </button>

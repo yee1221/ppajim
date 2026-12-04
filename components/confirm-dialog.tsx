@@ -36,7 +36,7 @@ export function ConfirmDialog({ title, message, confirmLabel = "삭제", onConfi
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
+          className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
         >
           취소
         </button>
@@ -45,7 +45,7 @@ export function ConfirmDialog({ title, message, confirmLabel = "삭제", onConfi
           onClick={confirm}
           disabled={pending}
           autoFocus
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+          className="min-h-11 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
         >
           {pending ? "삭제 중…" : confirmLabel}
         </button>

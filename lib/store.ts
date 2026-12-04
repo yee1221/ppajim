@@ -15,6 +15,7 @@ export type Project = {
   id: number;
   title: string;
   description: string;
+  dueDate: string | null;
   createdAt: string;
 };
 
@@ -25,6 +26,7 @@ export type Task = {
   description: string;
   status: TaskStatus;
   urgency: Urgency;
+  dueDate: string | null;
   createdAt: string;
 };
 
@@ -33,6 +35,7 @@ export type TaskInput = {
   description: string;
   status: TaskStatus;
   urgency: Urgency;
+  dueDate?: string | null;
 };
 
 /** 프로젝트 요약: 진행률(%), 완료 업무 수, 전체 업무 수, 프로젝트 상태 */
@@ -53,7 +56,7 @@ export type Dashboard = {
   projects: (Project & ProjectSummary)[];
 };
 
-const TASK_COLUMNS = "id, project_id, title, description, status, urgency, created_at";
+const TASK_COLUMNS = "id, project_id, title, description, status, urgency, due_date, created_at";
 
 /** 업무 정렬: 미완료 먼저 → 긴급 > 중요 > 일반 → 먼저 추가한 순 */
 const TASK_ORDER = `(status = 'done') ASC,
@@ -68,6 +71,7 @@ function toTask(row: Record<string, unknown>): Task {
     description: String(row.description),
     status: row.status as TaskStatus,
     urgency: row.urgency as Urgency,
+    dueDate: row.due_date == null ? null : String(row.due_date),
     createdAt: String(row.created_at),
   };
 }
@@ -89,11 +93,19 @@ function summarize(tasks: Task[]): ProjectSummary {
   });
 }
 
+function dateInSeoul(daysFromToday = 0): string {
+  const seoulTime = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  return new Date(Date.UTC(seoulTime.getUTCFullYear(), seoulTime.getUTCMonth(), seoulTime.getUTCDate() + daysFromToday))
+    .toISOString()
+    .slice(0, 10);
+}
+
 const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
+    due_date TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   )`,
   `CREATE TABLE IF NOT EXISTS tasks (
@@ -103,6 +115,7 @@ const SCHEMA: string[] = [
     description TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in_progress', 'done')),
     urgency TEXT NOT NULL DEFAULT 'normal' CHECK (urgency IN ('normal', 'important', 'urgent')),
+    due_date TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   )`,
 ];
@@ -116,9 +129,22 @@ export class ValidationError extends Error {
   }
 }
 
-export type ProjectInput = { title: string; description: string };
+export type ProjectInput = { title: string; description: string; dueDate?: string | null };
 
-function cleanProjectInput(input: ProjectInput): ProjectInput {
+function cleanDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== value
+  ) {
+    throw new ValidationError("마감일 형식이 올바르지 않아요.");
+  }
+  return value;
+}
+
+function cleanProjectInput(input: ProjectInput): Required<ProjectInput> {
   const title = input.title.trim();
   const description = input.description.trim();
   if (!title) throw new ValidationError("제목을 입력해 주세요.");
@@ -126,7 +152,7 @@ function cleanProjectInput(input: ProjectInput): ProjectInput {
   if (description.length > DESCRIPTION_MAX) {
     throw new ValidationError(`설명은 ${DESCRIPTION_MAX}자까지 입력할 수 있어요.`);
   }
-  return { title, description };
+  return { title, description, dueDate: cleanDate(input.dueDate) };
 }
 
 function isTaskStatus(value: unknown): value is TaskStatus {
@@ -137,7 +163,7 @@ function isUrgency(value: unknown): value is Urgency {
   return (URGENCIES as readonly unknown[]).includes(value);
 }
 
-function cleanTaskInput(input: TaskInput): TaskInput {
+function cleanTaskInput(input: TaskInput): Required<TaskInput> {
   const title = input.title.trim();
   const description = input.description.trim();
   if (!title) throw new ValidationError("업무명을 입력해 주세요.");
@@ -147,7 +173,13 @@ function cleanTaskInput(input: TaskInput): TaskInput {
   }
   if (!isTaskStatus(input.status)) throw new ValidationError("진행 상태 값이 올바르지 않아요.");
   if (!isUrgency(input.urgency)) throw new ValidationError("긴급도 값이 올바르지 않아요.");
-  return { title, description, status: input.status, urgency: input.urgency };
+  return {
+    title,
+    description,
+    status: input.status,
+    urgency: input.urgency,
+    dueDate: cleanDate(input.dueDate),
+  };
 }
 
 function toProject(row: Record<string, unknown>): Project {
@@ -155,6 +187,7 @@ function toProject(row: Record<string, unknown>): Project {
     id: Number(row.id),
     title: String(row.title),
     description: String(row.description),
+    dueDate: row.due_date == null ? null : String(row.due_date),
     createdAt: String(row.created_at),
   };
 }
@@ -178,7 +211,37 @@ function demoStatements(): InStatement[] {
   return statements;
 }
 
+async function ensureDueDateColumns(db: Client): Promise<void> {
+  for (const table of ["projects", "tasks"] as const) {
+    const columns = await db.execute(`PRAGMA table_info(${table})`);
+    if (!columns.rows.some((column) => column.name === "due_date")) {
+      try {
+        await db.execute(`ALTER TABLE ${table} ADD COLUMN due_date TEXT`);
+      } catch (error) {
+        const refreshedColumns = await db.execute(`PRAGMA table_info(${table})`);
+        if (!refreshedColumns.rows.some((column) => column.name === "due_date")) throw error;
+      }
+    }
+  }
+}
+
 export function createStore(db: Client) {
+  const getProjectSummaries = async (): Promise<(Project & ProjectSummary)[]> => {
+    const result = await db.execute(
+      `SELECT p.id, p.title, p.description, p.due_date, p.created_at,
+         COUNT(t.id) AS total,
+         COALESCE(SUM(t.status = 'done'), 0) AS done,
+         COALESCE(SUM(t.status = 'todo'), 0) AS todo
+       FROM projects p LEFT JOIN tasks t ON t.project_id = p.id
+       GROUP BY p.id
+       ORDER BY p.created_at DESC, p.id DESC`,
+    );
+    return result.rows.map((row) => ({
+      ...toProject(row),
+      ...summarizeCounts({ done: Number(row.done), todo: Number(row.todo), total: Number(row.total) }),
+    }));
+  };
+
   return {
     /** 테이블이 없으면 만들고, 처음 만든 경우에만 데모 데이터를 넣는다. */
     async prepare(): Promise<void> {
@@ -188,6 +251,7 @@ export function createStore(db: Client) {
 
       if (await projectsTableExists()) {
         await db.batch(SCHEMA, "write");
+        await ensureDueDateColumns(db);
         return;
       }
       try {
@@ -201,9 +265,10 @@ export function createStore(db: Client) {
 
     /** 모든 프로젝트·업무를 지우고 데모 데이터로 되돌린다 (npm run db:reset) */
     async resetToDemo(): Promise<void> {
+      await db.batch(SCHEMA, "write");
+      await ensureDueDateColumns(db);
       await db.batch(
         [
-          ...SCHEMA,
           "DELETE FROM tasks",
           "DELETE FROM projects",
           // id 번호도 1부터 다시 시작하게 한다
@@ -217,25 +282,25 @@ export function createStore(db: Client) {
     /** 프로젝트 목록 (최신순, 같은 시각이면 id 내림차순) */
     async listProjects(): Promise<Project[]> {
       const result = await db.execute(
-        "SELECT id, title, description, created_at FROM projects ORDER BY created_at DESC, id DESC",
+        "SELECT id, title, description, due_date, created_at FROM projects ORDER BY created_at DESC, id DESC",
       );
       return result.rows.map(toProject);
     },
 
     async createProject(input: ProjectInput): Promise<Project> {
-      const { title, description } = cleanProjectInput(input);
+      const { title, description, dueDate } = cleanProjectInput(input);
       const result = await db.execute({
-        sql: "INSERT INTO projects (title, description) VALUES (?, ?) RETURNING id, title, description, created_at",
-        args: [title, description],
+        sql: "INSERT INTO projects (title, description, due_date) VALUES (?, ?, ?) RETURNING id, title, description, due_date, created_at",
+        args: [title, description, dueDate],
       });
       return toProject(result.rows[0]);
     },
 
     async updateProject(id: number, input: ProjectInput): Promise<void> {
-      const { title, description } = cleanProjectInput(input);
+      const { title, description, dueDate } = cleanProjectInput(input);
       const result = await db.execute({
-        sql: "UPDATE projects SET title = ?, description = ? WHERE id = ?",
-        args: [title, description, id],
+        sql: "UPDATE projects SET title = ?, description = ?, due_date = ? WHERE id = ?",
+        args: [title, description, dueDate, id],
       });
       if (result.rowsAffected === 0) throw new ValidationError("프로젝트를 찾을 수 없어요.");
     },
@@ -255,7 +320,7 @@ export function createStore(db: Client) {
     async getProject(id: number): Promise<ProjectDetail | null> {
       const [projectResult, taskResult] = await db.batch(
         [
-          { sql: "SELECT id, title, description, created_at FROM projects WHERE id = ?", args: [id] },
+          { sql: "SELECT id, title, description, due_date, created_at FROM projects WHERE id = ?", args: [id] },
           { sql: `SELECT ${TASK_COLUMNS} FROM tasks WHERE project_id = ? ORDER BY ${TASK_ORDER}`, args: [id] },
         ],
         "read",
@@ -265,11 +330,38 @@ export function createStore(db: Client) {
       return { ...toProject(projectResult.rows[0]), tasks, ...summarize(tasks) };
     },
 
+    async getProjectSummaries(): Promise<(Project & ProjectSummary)[]> {
+      return getProjectSummaries();
+    },
+
+    async getPriorityTasks(): Promise<UrgentTask[]> {
+      const cutoff = dateInSeoul(2);
+      const result = await db.execute({
+        sql: `SELECT ${TASK_COLUMNS.split(", ").map((column) => `t.${column}`).join(", ")}, p.title AS project_title
+              FROM tasks t JOIN projects p ON p.id = t.project_id
+              WHERE t.status != 'done'
+                AND (t.urgency = 'urgent' OR t.due_date <= ?)
+              ORDER BY CASE t.urgency WHEN 'urgent' THEN 0 ELSE 1 END,
+                CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END,
+                t.due_date ASC, t.created_at ASC, t.id ASC`,
+        args: [cutoff],
+      });
+      return result.rows.map((row) => ({ ...toTask(row), projectTitle: String(row.project_title) }));
+    },
+
+    async getDeadlineProjects(): Promise<(Project & ProjectSummary)[]> {
+      const cutoff = dateInSeoul(2);
+      const projects = await getProjectSummaries();
+      return projects.filter(
+        (project) => project.status !== "done" && project.dueDate !== null && project.dueDate <= cutoff,
+      );
+    },
+
     /** 대시보드: 숫자 카드, 긴급 업무 목록, 프로젝트 카드 목록 */
     async getDashboard(): Promise<Dashboard> {
       const [projectResult, urgentResult] = await db.batch(
         [
-          `SELECT p.id, p.title, p.description, p.created_at,
+          `SELECT p.id, p.title, p.description, p.due_date, p.created_at,
              COUNT(t.id) AS total,
              COALESCE(SUM(t.status = 'done'), 0) AS done,
              COALESCE(SUM(t.status = 'todo'), 0) AS todo
@@ -305,23 +397,23 @@ export function createStore(db: Client) {
     },
 
     async createTask(projectId: number, input: TaskInput): Promise<Task> {
-      const { title, description, status, urgency } = cleanTaskInput(input);
+      const { title, description, status, urgency, dueDate } = cleanTaskInput(input);
       // 프로젝트가 있을 때만 넣는다 (외래키 설정에 기대지 않음)
       const result = await db.execute({
-        sql: `INSERT INTO tasks (project_id, title, description, status, urgency)
-              SELECT id, ?, ?, ?, ? FROM projects WHERE id = ?
+        sql: `INSERT INTO tasks (project_id, title, description, status, urgency, due_date)
+              SELECT id, ?, ?, ?, ?, ? FROM projects WHERE id = ?
               RETURNING ${TASK_COLUMNS}`,
-        args: [title, description, status, urgency, projectId],
+        args: [title, description, status, urgency, dueDate, projectId],
       });
       if (result.rows.length === 0) throw new ValidationError("프로젝트를 찾을 수 없어요.");
       return toTask(result.rows[0]);
     },
 
     async updateTask(id: number, input: TaskInput): Promise<void> {
-      const { title, description, status, urgency } = cleanTaskInput(input);
+      const { title, description, status, urgency, dueDate } = cleanTaskInput(input);
       const result = await db.execute({
-        sql: "UPDATE tasks SET title = ?, description = ?, status = ?, urgency = ? WHERE id = ?",
-        args: [title, description, status, urgency, id],
+        sql: "UPDATE tasks SET title = ?, description = ?, status = ?, urgency = ?, due_date = ? WHERE id = ?",
+        args: [title, description, status, urgency, dueDate, id],
       });
       if (result.rowsAffected === 0) throw new ValidationError("업무를 찾을 수 없어요.");
     },
