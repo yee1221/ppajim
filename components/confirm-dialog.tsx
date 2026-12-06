@@ -47,7 +47,7 @@ export function ConfirmDialog({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
+          className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
         >
           취소
         </button>
@@ -56,7 +56,7 @@ export function ConfirmDialog({
           onClick={confirm}
           disabled={pending}
           autoFocus
-          className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+          className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
             danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:bg-brand-dark"
           }`}
         >

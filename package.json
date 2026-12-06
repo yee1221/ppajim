@@ -10,7 +10,7 @@
     "test": "vitest run",
     "db:reset": "tsx --env-file=.env.local scripts/db-reset.ts",
     "db:claim-shared": "tsx --env-file=.env.local scripts/db-claim-shared.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "check:env": "node scripts/check-no-env.mjs",
     "check": "npm run check:env && npm run lint && npm run typecheck && npm test",
     "e2e": "playwright test"

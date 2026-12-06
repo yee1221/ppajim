@@ -13,7 +13,7 @@ import { formatDueDate } from "@/lib/due-date";
 export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/" className="text-sm text-zinc-500 hover:text-brand">
+      <Link href="/" className="inline-flex min-h-11 items-center text-sm text-zinc-500 hover:text-brand">
         ← 프로젝트 목록
       </Link>
       {/* 주소(params), 쿠키, DB는 요청 때 읽으므로 Suspense 안에서 읽는다 (cacheComponents) */}
@@ -38,7 +38,7 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <section className="flex items-start justify-between gap-4">
+      <section className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-bold text-title">{project.title}</h1>
           {project.dueDate && (
@@ -50,11 +50,12 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
           {project.description && (
             <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-500">{project.description}</p>
           )}
+          {project.dueDate && <p className="mt-2 text-sm font-medium text-zinc-600">마감일 · {project.dueDate}</p>}
         </div>
         <ProjectActions project={project} />
       </section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5">
+      <section className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="font-semibold text-zinc-800">프로젝트 진행률</span>
           <span className="font-semibold text-zinc-900">{project.progress}%</span>

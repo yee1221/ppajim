@@ -15,7 +15,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { TaskFormModal } from "./task-form-modal";
 
 const SELECT =
-  "rounded-full border px-2 py-1 text-xs font-medium outline-none focus:ring-2 focus:ring-brand/40 disabled:opacity-60";
+  "min-h-11 rounded-full border px-2 text-xs font-medium outline-none focus:ring-2 focus:ring-brand/40 disabled:opacity-60";
 
 const STATUS_SELECT_STYLE: Record<TaskStatus, string> = {
   todo: "bg-zinc-50 text-zinc-600 border-zinc-200",
@@ -45,19 +45,22 @@ export function TaskItem({ task }: { task: Task }) {
       className={`rounded-xl border border-zinc-200 bg-white px-4 py-3 transition ${pending ? "opacity-60" : ""}`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <input
-          type="checkbox"
-          checked={done}
-          onChange={toggleDone}
-          disabled={pending}
-          aria-label={`${task.title} 완료`}
-          className="size-5 shrink-0 cursor-pointer accent-brand"
-        />
+        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            checked={done}
+            onChange={toggleDone}
+            disabled={pending}
+            aria-label={`${task.title} 완료`}
+            className="size-5 cursor-pointer accent-brand"
+          />
+        </label>
         <div className="min-w-0 flex-1 basis-40">
           <p className={`break-words font-medium ${done ? "text-zinc-400 line-through" : "text-zinc-900"}`}>
             {task.title}
           </p>
-          {task.description && <p className="truncate text-xs text-zinc-500">{task.description}</p>}
+          {task.description && <p className="break-words text-xs text-zinc-500">{task.description}</p>}
+          {task.dueDate && <p className="mt-1 text-xs text-zinc-500">마감일 · {task.dueDate}</p>}
         </div>
 
         <div className="ml-8 flex shrink-0 items-center gap-2 sm:ml-0">
@@ -91,7 +94,7 @@ export function TaskItem({ task }: { task: Task }) {
             type="button"
             onClick={() => setOpen("edit")}
             aria-label={`${task.title} 수정`}
-            className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+            className="min-h-11 rounded-md px-2 text-xs text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
           >
             수정
           </button>
@@ -99,7 +102,7 @@ export function TaskItem({ task }: { task: Task }) {
             type="button"
             onClick={() => setOpen("delete")}
             aria-label={`${task.title} 삭제`}
-            className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-red-50 hover:text-red-600"
+            className="min-h-11 rounded-md px-2 text-xs text-zinc-500 hover:bg-red-50 hover:text-red-600"
           >
             삭제
           </button>

@@ -8,6 +8,10 @@ let store: Store;
 let mine: ProfileStore;
 let mineId: number;
 
+function dateOffset(days: number): string {
+  return new Date(Date.now() + 9 * 60 * 60 * 1000 + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 beforeEach(async () => {
   client = createClient({ url: ":memory:" });
   store = createStore(client);
@@ -64,6 +68,8 @@ describe("스키마 준비", () => {
     const upgraded = createStore(old);
     await upgraded.prepare();
     await upgraded.prepare();
+    const taskColumns = await old.execute("PRAGMA table_info(tasks)");
+    expect(taskColumns.rows.map((row) => row.name)).toContain("due_date");
 
     const { profile } = await upgraded.createProfile();
     expect(await upgraded.forProfile(profile.id).listProjects()).toEqual([]);
@@ -279,6 +285,17 @@ describe("프로젝트 만들기", () => {
     const project = await mine.createProject({ title: "  졸업 전시  ", description: "  설명  " });
     expect(project.title).toBe("졸업 전시");
     expect(project.description).toBe("설명");
+    expect(project.dueDate).toBeNull();
+  });
+
+  it("마감일을 저장·수정하고 잘못된 날짜는 거부한다", async () => {
+    const project = await mine.createProject({ title: "졸업 전시", description: "", dueDate: dateOffset(2) });
+    expect(project.dueDate).toBe(dateOffset(2));
+    await mine.updateProject(project.id, { title: project.title, description: "", dueDate: null });
+    expect((await mine.getProject(project.id))?.dueDate).toBeNull();
+    await expect(
+      mine.createProject({ title: "잘못된 날짜", description: "", dueDate: "2026-02-31" }),
+    ).rejects.toThrow("마감일 형식");
   });
 
   it("빈 제목이나 공백뿐인 제목은 거부한다", async () => {
@@ -432,6 +449,17 @@ describe("업무 추가·수정·삭제", () => {
     expect(task.description).toBe("시안");
     expect(task.status).toBe("todo");
     expect(task.urgency).toBe("normal");
+    expect(task.dueDate).toBeNull();
+  });
+
+  it("업무 마감일을 저장하고 수정·초기화한다", async () => {
+    const task = await mine.createTask(projectId, { ...base, dueDate: dateOffset(1) });
+    expect(task.dueDate).toBe(dateOffset(1));
+    await mine.updateTask(task.id, { ...base, dueDate: dateOffset(3) });
+    expect((await mine.getProject(projectId))?.tasks[0].dueDate).toBe(dateOffset(3));
+    await mine.updateTask(task.id, base);
+    expect((await mine.getProject(projectId))?.tasks[0].dueDate).toBeNull();
+    await expect(mine.createTask(projectId, { ...base, dueDate: "2026-13-01" })).rejects.toThrow("마감일 형식");
   });
 
   it("빈 업무명, 길이 초과는 거부한다", async () => {
@@ -867,5 +895,73 @@ describe("먼저 할 업무", () => {
     await project("지남", "2026-11-28", [["밀린 일", "in_progress", "normal"]]);
     expect(await titles()).toEqual(["밀린 일"]);
     expect((await dated.getDashboard()).priorityTasks[0]).toMatchObject({ daysLeft: -6, imminent: true });
+  });
+});
+
+describe("마감일이 있는 우선 업무와 프로젝트", () => {
+  it("먼저 할 업무에는 미완료 긴급 업무와 2일 이내 업무만 포함한다", async () => {
+    const project = await mine.createProject({ title: "마감 테스트", description: "" });
+    const urgentFarAway = await mine.createTask(project.id, {
+      title: "긴급",
+      description: "",
+      status: "todo",
+      urgency: "urgent",
+      dueDate: dateOffset(10),
+    });
+    const dueSoon = await mine.createTask(project.id, {
+      title: "곧 마감",
+      description: "",
+      status: "in_progress",
+      urgency: "normal",
+      dueDate: dateOffset(2),
+    });
+    await mine.createTask(project.id, {
+      title: "아직 여유",
+      description: "",
+      status: "todo",
+      urgency: "normal",
+      dueDate: dateOffset(3),
+    });
+    await mine.createTask(project.id, {
+      title: "완료된 긴급",
+      description: "",
+      status: "done",
+      urgency: "urgent",
+      dueDate: dateOffset(0),
+    });
+
+    expect((await mine.getPriorityTasks()).map((task) => task.id)).toEqual([urgentFarAway.id, dueSoon.id]);
+  });
+
+  it("마감 임박 프로젝트는 미완료 상태이며 마감일이 2일 이내인 경우만 반환한다", async () => {
+    const overdue = await mine.createProject({ title: "지난 마감", description: "", dueDate: dateOffset(-1) });
+    const upcoming = await mine.createProject({ title: "이틀 뒤", description: "", dueDate: dateOffset(2) });
+    await mine.createProject({ title: "사흘 뒤", description: "", dueDate: dateOffset(3) });
+    const completed = await mine.createProject({ title: "완료", description: "", dueDate: dateOffset(0) });
+    await mine.createTask(completed.id, {
+      title: "완료 업무",
+      description: "",
+      status: "done",
+      urgency: "normal",
+    });
+
+    expect((await mine.getDeadlineProjects()).map((project) => project.id)).toEqual([upcoming.id, overdue.id]);
+  });
+
+  it("완료된 프로젝트에서 업무 상태를 바꾸면 마감 필터에 다시 포함한다", async () => {
+    const project = await mine.createProject({ title: "분류 변경", description: "", dueDate: dateOffset(1) });
+    const task = await mine.createTask(project.id, {
+      title: "업무",
+      description: "",
+      status: "done",
+      urgency: "normal",
+    });
+    expect((await mine.getProjectSummaries()).find((item) => item.id === project.id)?.status).toBe("done");
+    expect((await mine.getDeadlineProjects()).map((item) => item.id)).not.toContain(project.id);
+
+    await mine.setTaskStatus(task.id, "in_progress");
+
+    expect((await mine.getProjectSummaries()).find((item) => item.id === project.id)?.status).toBe("in_progress");
+    expect((await mine.getDeadlineProjects()).map((item) => item.id)).toContain(project.id);
   });
 });

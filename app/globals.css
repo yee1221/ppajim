@@ -23,3 +23,16 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+html,
+body {
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}

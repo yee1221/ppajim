@@ -15,7 +15,7 @@ type TaskFormModalProps = {
 };
 
 const FIELD =
-  "rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand";
+  "min-h-11 rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand";
 const LABEL = "flex flex-col gap-1 text-sm font-medium text-zinc-700";
 
 /** 업무 추가·수정 입력창. 새 업무는 시작 전 / 일반이 기본값이다. */
@@ -54,6 +54,15 @@ export function TaskFormModal({ heading, action, initial, onClose }: TaskFormMod
             className={`resize-none ${FIELD}`}
           />
         </label>
+        <label className={LABEL}>
+          마감일 <span className="font-normal text-zinc-400">(선택)</span>
+          <input
+            name="dueDate"
+            type="date"
+            defaultValue={initial?.dueDate ?? ""}
+            className={`min-h-11 ${FIELD}`}
+          />
+        </label>
         <div className="grid grid-cols-2 gap-3">
           <label className={LABEL}>
             진행 상태
@@ -87,14 +96,14 @@ export function TaskFormModal({ heading, action, initial, onClose }: TaskFormMod
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
+            className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
           >
             취소
           </button>
           <button
             type="submit"
             disabled={pending}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+            className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
           >
             {pending ? "저장 중…" : "저장"}
           </button>
