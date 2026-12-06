@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { ActionResult } from "@/app/actions";
 import { DESCRIPTION_MAX, TITLE_MAX } from "@/lib/limits";
+import { DueDatePicker } from "./due-date-picker";
 import { Modal } from "./modal";
 
 type ProjectFormModalProps = {
@@ -57,6 +58,8 @@ export function ProjectFormModal({ heading, action, initial, onClose }: ProjectF
             className="min-h-11 rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
           />
         </label>
+
+        <DueDatePicker name="dueDate" defaultValue={initial?.dueDate ?? null} />
 
         {state && !state.ok && (
           <p role="alert" className="text-sm text-brand">
