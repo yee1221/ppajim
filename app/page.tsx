@@ -98,7 +98,7 @@ async function Dashboard({ profileId }: { profileId: number }) {
               <li key={project.id}>
                 <Link
                   href={`/projects/${project.id}`}
-                  className="flex h-full flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 transition hover:border-brand hover:shadow-sm"
+                  className="flex h-full flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 transition hover:border-brand hover:bg-brand-soft/50 hover:shadow-sm"
                 >
                   <div>
                     <h3 className="break-words font-semibold text-zinc-900">{project.title}</h3>
