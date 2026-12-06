@@ -20,10 +20,6 @@ async function startNewProfile(page: Page): Promise<string> {
   await notice.getByRole("button", { name: "적어 뒀어요" }).click();
   await expect(notice).toBeHidden();
   await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
-<<<<<<< HEAD
-  await expect(page.getByRole("link", { name: /웹앱 기획서비스/ }).first()).toBeVisible();
-  await expect(page.getByText("전체 프로젝트").last()).toBeVisible();
-=======
   return code;
 }
 
@@ -182,10 +178,11 @@ test("없는 코드나 빈 칸은 안내만 보여 주고 열지 않는다", asy
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
 });
 
-test("내 프로필: 닉네임을 저장하면 헤더에 보이고, 코드를 확인할 수 있다", async ({ page }) => {
+test("내 프로필: 닉네임을 저장하면 사이드바에 보이고, 코드를 확인할 수 있다", async ({ page }) => {
   const code = await startNewProfile(page);
-  const header = page.getByRole("banner");
-  await header.getByRole("link", { name: "내 프로필" }).click();
+  const menuButton = page.getByRole("button", { name: /메뉴 (열기|닫기)/ });
+  if (await menuButton.isVisible()) await menuButton.click();
+  await page.getByRole("link", { name: "내 프로필" }).click();
   await expect(page.getByRole("heading", { name: "내 프로필", exact: true })).toBeVisible();
   await expect(page.locator("#profile-code")).toHaveText(code);
   await expect(page.getByText("잃어버리면 되찾을 수 없어요")).toBeVisible();
@@ -193,18 +190,21 @@ test("내 프로필: 닉네임을 저장하면 헤더에 보이고, 코드를 �
   await page.getByLabel("닉네임").fill("  예솔  ");
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.getByText("저장했어요.")).toBeVisible();
-  await expect(header.getByRole("link", { name: "예솔님 · 내 프로필" })).toBeVisible();
+  if (await menuButton.isVisible()) await menuButton.click();
+  await expect(page.getByRole("link", { name: "예솔님 · 내 프로필" })).toBeVisible();
+  if (await menuButton.isVisible()) await menuButton.click();
 
   // 비우면 닉네임이 없어진다
   await page.getByLabel("닉네임").fill("");
   await page.getByRole("button", { name: "저장", exact: true }).click();
-  await expect(header.getByRole("link", { name: "내 프로필", exact: true })).toBeVisible();
+  if (await menuButton.isVisible()) await menuButton.click();
+  await expect(page.getByRole("link", { name: "내 프로필", exact: true })).toBeVisible();
 });
 
 test("프로필이 없으면 헤더에 내 프로필 링크가 없고, 프로필 주소는 시작 화면으로 간다", async ({ page }) => {
   await page.goto("/profile");
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
-  await expect(page.getByRole("banner").getByRole("link", { name: /내 프로필/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /내 프로필/ })).toHaveCount(0);
 });
 
 test("이 기기에서 나가기 → 시작 화면 → 코드로 다시 열면 데이터가 그대로", async ({ page }, testInfo) => {
@@ -279,7 +279,6 @@ test("예시 프로젝트를 불러오면 데모 데이터와 숫자 카드가 �
   await expect(page.getByText("총 3개")).toBeVisible();
   // 프로젝트가 생기면 버튼은 사라진다
   await expect(page.getByRole("button", { name: "예시 프로젝트 불러오기" })).toHaveCount(0);
->>>>>>> main
 });
 
 test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async ({ page }, testInfo) => {
@@ -390,7 +389,7 @@ test("없는 프로젝트 주소는 안내 화면을 보여 준다", async ({ pa
 
 test("사이드바 메뉴와 화면 너비별 레이아웃이 동작한다", async ({ page }, testInfo) => {
   test.setTimeout(60_000);
-  await page.goto("/");
+  await startNewProfile(page);
 
   if (testInfo.project.name === "mobile") {
     await page.getByRole("button", { name: "메뉴 열기" }).click();
@@ -416,25 +415,30 @@ test("사이드바 메뉴와 화면 너비별 레이아웃이 동작한다", asy
 });
 
 test("화면이 가로로 넘치지 않는다", async ({ page }) => {
-<<<<<<< HEAD
-  for (const path of ["/", "/projects/3", "/projects", "/tasks/priority", "/deadlines", "/help"]) {
-    await page.goto(path);
-=======
   const overflow = async (label: string) => {
->>>>>>> main
     await page.waitForLoadState("networkidle");
     const px = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(px, `${label} 가로 넘침`).toBeLessThanOrEqual(0);
   };
 
+  for (const path of ["/", "/projects/3", "/projects", "/tasks/priority", "/deadlines", "/help"]) {
+    await page.goto(path);
+    await overflow(path);
+  }
+
   await page.goto("/");
   await overflow("시작 화면");
 
   await startNewProfile(page);
+  for (const path of ["/", "/projects/3", "/projects", "/tasks/priority", "/deadlines", "/help"]) {
+    await page.goto(path);
+    await overflow(path);
+  }
+  await page.goto("/");
   await createProject(page, "아주 긴 프로젝트 제목이 들어가도 화면이 넘치지 않는지 확인합니다");
   await overflow("대시보드");
 
-  await page.getByRole("link", { name: /아주 긴 프로젝트 제목/ }).click();
+  await page.getByRole("link", { name: /아주 긴 프로젝트 제목/ }).last().click();
   await expect(page.getByText("프로젝트 진행률")).toBeVisible();
   await overflow("프로젝트 상세");
 

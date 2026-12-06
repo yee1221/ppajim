@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ProjectGrid } from "@/components/project-grid";
 import { getStore } from "@/lib/db";
+import { getCurrentProfile } from "@/lib/profile-session";
 import { TASK_STATUSES, type ProjectStatus } from "@/lib/store";
 
 const STATUS_TITLES: Record<ProjectStatus, string> = {
@@ -22,7 +23,9 @@ async function StatusProjects({ params }: { params: Promise<{ status: string }> 
   const { status } = await params;
   const projectStatus = TASK_STATUSES.find((candidate) => candidate === status);
   if (!projectStatus) notFound();
-  const projects = (await (await getStore()).getProjectSummaries()).filter(
+  const current = await getCurrentProfile();
+  if (!current) redirect("/");
+  const projects = (await (await getStore()).forProfile(current.profile.id).getProjectSummaries()).filter(
     (project) => project.status === projectStatus,
   );
 

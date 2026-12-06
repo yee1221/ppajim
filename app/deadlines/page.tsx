@@ -1,6 +1,8 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { ProjectGrid } from "@/components/project-grid";
 import { getStore } from "@/lib/db";
+import { getCurrentProfile } from "@/lib/profile-session";
 
 export default function DeadlinesPage() {
   return (
@@ -17,6 +19,8 @@ export default function DeadlinesPage() {
 }
 
 async function DeadlineProjects() {
-  const projects = await (await getStore()).getDeadlineProjects();
+  const current = await getCurrentProfile();
+  if (!current) redirect("/");
+  const projects = await (await getStore()).forProfile(current.profile.id).getDeadlineProjects();
   return <ProjectGrid projects={projects} />;
 }

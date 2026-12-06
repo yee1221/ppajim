@@ -1,6 +1,8 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { ProjectGrid } from "@/components/project-grid";
 import { getStore } from "@/lib/db";
+import { getCurrentProfile } from "@/lib/profile-session";
 
 export default function ProjectsPage() {
   return (
@@ -17,6 +19,8 @@ export default function ProjectsPage() {
 }
 
 async function AllProjects() {
-  const projects = await (await getStore()).getProjectSummaries();
+  const current = await getCurrentProfile();
+  if (!current) redirect("/");
+  const projects = await (await getStore()).forProfile(current.profile.id).getProjectSummaries();
   return <ProjectGrid projects={projects} />;
 }

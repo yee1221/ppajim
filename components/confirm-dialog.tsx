@@ -56,13 +56,9 @@ export function ConfirmDialog({
           onClick={confirm}
           disabled={pending}
           autoFocus
-<<<<<<< HEAD
-          className="min-h-11 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-=======
-          className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+          className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
             danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:bg-brand-dark"
           }`}
->>>>>>> main
         >
           {pending ? pendingLabel : confirmLabel}
         </button>

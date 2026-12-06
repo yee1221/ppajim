@@ -17,7 +17,6 @@ export type Project = {
   id: number;
   title: string;
   description: string;
-  dueDate: string | null;
   createdAt: string;
   /** 마감일 (YYYY-MM-DD, 한국 날짜). 없으면 null */
   dueDate: string | null;
@@ -110,16 +109,6 @@ function dueSummary(dueDate: string | null, status: ProjectStatus, today: string
   return { daysLeft, imminent: daysLeft <= IMMINENT_DAYS };
 }
 
-<<<<<<< HEAD
-function dateInSeoul(daysFromToday = 0): string {
-  const seoulTime = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  return new Date(Date.UTC(seoulTime.getUTCFullYear(), seoulTime.getUTCMonth(), seoulTime.getUTCDate() + daysFromToday))
-    .toISOString()
-    .slice(0, 10);
-}
-
-const SCHEMA: string[] = [
-=======
 function summarize(tasks: Task[], dueDate: string | null, today: string): ProjectSummary {
   return summarizeCounts(
     {
@@ -140,19 +129,13 @@ const TABLES: string[] = [
     demo_token TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   )`,
->>>>>>> main
   `CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
-<<<<<<< HEAD
-    due_date TEXT,
-    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-=======
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     profile_id INTEGER,
     due_date TEXT
->>>>>>> main
   )`,
   `CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -176,32 +159,19 @@ export class ValidationError extends Error {
   }
 }
 
-<<<<<<< HEAD
 export type ProjectInput = { title: string; description: string; dueDate?: string | null };
 
 function cleanDate(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    Number.isNaN(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== value
-  ) {
-    throw new ValidationError("마감일 형식이 올바르지 않아요.");
-  }
-  return value;
+  const date = value?.trim();
+  if (!date) return null;
+  if (!isValidDate(date)) throw new ValidationError("마감일 형식이 올바르지 않아요.");
+  return date;
 }
-
-function cleanProjectInput(input: ProjectInput): Required<ProjectInput> {
-=======
-/** 프로젝트 입력. 마감일은 YYYY-MM-DD이고, 빈 값이거나 없으면 마감일 없음이다. */
-export type ProjectInput = { title: string; description: string; dueDate?: string | null };
 
 /** 검증하고 앞뒤 공백을 정리한 프로젝트 입력 */
 type CleanProjectInput = { title: string; description: string; dueDate: string | null };
 
 function cleanProjectInput(input: ProjectInput): CleanProjectInput {
->>>>>>> main
   const title = input.title.trim();
   const description = input.description.trim();
   if (!title) throw new ValidationError("제목을 입력해 주세요.");
@@ -209,13 +179,7 @@ function cleanProjectInput(input: ProjectInput): CleanProjectInput {
   if (description.length > DESCRIPTION_MAX) {
     throw new ValidationError(`설명은 ${DESCRIPTION_MAX}자까지 입력할 수 있어요.`);
   }
-<<<<<<< HEAD
   return { title, description, dueDate: cleanDate(input.dueDate) };
-=======
-  const dueDate = input.dueDate?.trim() || null;
-  if (dueDate !== null && !isValidDate(dueDate)) throw new ValidationError("마감일 형식이 올바르지 않아요.");
-  return { title, description, dueDate };
->>>>>>> main
 }
 
 function isTaskStatus(value: unknown): value is TaskStatus {
@@ -250,7 +214,6 @@ function toProject(row: Record<string, unknown>): Project {
     id: Number(row.id),
     title: String(row.title),
     description: String(row.description),
-    dueDate: row.due_date == null ? null : String(row.due_date),
     createdAt: String(row.created_at),
     dueDate: row.due_date === null || row.due_date === undefined ? null : String(row.due_date),
   };
@@ -376,79 +339,75 @@ function demoStatements(profileId: number, today: string, guard: SqlCondition = 
   return statements;
 }
 
-<<<<<<< HEAD
-async function ensureDueDateColumns(db: Client): Promise<void> {
-  for (const table of ["projects", "tasks"] as const) {
-    const columns = await db.execute(`PRAGMA table_info(${table})`);
-    if (!columns.rows.some((column) => column.name === "due_date")) {
-      try {
-        await db.execute(`ALTER TABLE ${table} ADD COLUMN due_date TEXT`);
-      } catch (error) {
-        const refreshedColumns = await db.execute(`PRAGMA table_info(${table})`);
-        if (!refreshedColumns.rows.some((column) => column.name === "due_date")) throw error;
-      }
-    }
-  }
-}
-
-export function createStore(db: Client) {
-  const getProjectSummaries = async (): Promise<(Project & ProjectSummary)[]> => {
-    const result = await db.execute(
-      `SELECT p.id, p.title, p.description, p.due_date, p.created_at,
-         COUNT(t.id) AS total,
-         COALESCE(SUM(t.status = 'done'), 0) AS done,
-         COALESCE(SUM(t.status = 'todo'), 0) AS todo
-       FROM projects p LEFT JOIN tasks t ON t.project_id = p.id
-       GROUP BY p.id
-       ORDER BY p.created_at DESC, p.id DESC`,
-    );
-    return result.rows.map((row) => ({
-      ...toProject(row),
-      ...summarizeCounts({ done: Number(row.done), todo: Number(row.todo), total: Number(row.total) }),
-    }));
-  };
-
-  return {
-    /** 테이블이 없으면 만들고, 처음 만든 경우에만 데모 데이터를 넣는다. */
-    async prepare(): Promise<void> {
-      const projectsTableExists = async () =>
-        (await db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'"))
-          .rows.length > 0;
-
-      if (await projectsTableExists()) {
-        await db.batch(SCHEMA, "write");
-        await ensureDueDateColumns(db);
-        return;
-      }
-      try {
-        await db.batch([...SCHEMA, ...demoStatements()], "write");
-      } catch (error) {
-        // 다른 서버가 동시에 먼저 테이블과 데모를 만들었다면 이 묶음은 통째로 취소된다.
-        // 테이블이 이미 있으면 준비가 끝난 것이므로 성공으로 본다.
-        if (!(await projectsTableExists())) throw error;
-      }
-    },
-
-    /** 모든 프로젝트·업무를 지우고 데모 데이터로 되돌린다 (npm run db:reset) */
-    async resetToDemo(): Promise<void> {
-      await db.batch(SCHEMA, "write");
-      await ensureDueDateColumns(db);
-      await db.batch(
-        [
-          "DELETE FROM tasks",
-          "DELETE FROM projects",
-          // id 번호도 1부터 다시 시작하게 한다
-          "DELETE FROM sqlite_sequence WHERE name IN ('tasks', 'projects')",
-          ...demoStatements(),
-        ],
-        "write",
-      );
-=======
 /** 이 프로필의 프로젝트 id 목록 (업무가 이 프로필 것인지 확인할 때 쓴다) */
 const OWN_PROJECT_IDS = "SELECT id FROM projects WHERE profile_id = ?";
 
 /** 프로필 하나 안에서만 프로젝트·업무를 읽고 쓰는 저장소. today()는 오늘의 한국 날짜(YYYY-MM-DD)를 준다. */
 function createProfileStore(db: Client, profileId: number, today: () => string) {
+  const getProjectSummaries = async (): Promise<(Project & ProjectSummary)[]> => {
+    const result = await db.execute({
+      sql: `SELECT p.id, p.title, p.description, p.created_at, p.due_date,
+              COUNT(t.id) AS total,
+              COALESCE(SUM(t.status = 'done'), 0) AS done,
+              COALESCE(SUM(t.status = 'todo'), 0) AS todo
+            FROM projects p LEFT JOIN tasks t ON t.project_id = p.id
+            WHERE p.profile_id = ?
+            GROUP BY p.id
+            ORDER BY p.created_at DESC, p.id DESC`,
+      args: [profileId],
+    });
+    const day = today();
+    return result.rows.map((row) => {
+      const project = toProject(row);
+      return {
+        ...project,
+        ...summarizeCounts(
+          { done: Number(row.done), todo: Number(row.todo), total: Number(row.total) },
+          project.dueDate,
+          day,
+        ),
+      };
+    });
+  };
+
+  const getPriorityTasks = async (): Promise<PriorityTask[]> => {
+    const [projects, result] = await Promise.all([
+      getProjectSummaries(),
+      db.execute({
+        sql: `SELECT ${TASK_COLUMNS.split(", ").map((column) => `t.${column}`).join(", ")},
+                p.title AS project_title
+              FROM tasks t JOIN projects p ON p.id = t.project_id
+              WHERE p.profile_id = ? AND t.status != 'done'
+                AND (t.urgency = 'urgent' OR t.due_date <= ?)
+              ORDER BY CASE t.urgency WHEN 'urgent' THEN 0 ELSE 1 END,
+                CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END,
+                t.due_date ASC, t.created_at ASC, t.id ASC`,
+        args: [profileId, addDays(today(), IMMINENT_DAYS)],
+      }),
+    ]);
+    const projectById = new Map(projects.map((project) => [project.id, project]));
+    return result.rows.map((row) => {
+      const task = toTask(row);
+      const project = projectById.get(task.projectId);
+      if (!project) throw new Error(`Priority task ${task.id} has no project summary.`);
+      return {
+        ...task,
+        projectTitle: String(row.project_title),
+        projectDueDate: project.dueDate,
+        daysLeft: project.daysLeft,
+        imminent: project.imminent,
+      };
+    });
+  };
+
+  const getDeadlineProjects = async (): Promise<(Project & ProjectSummary)[]> => {
+    const cutoff = addDays(today(), IMMINENT_DAYS);
+    const projects = await getProjectSummaries();
+    return projects.filter(
+      (project) => project.status !== "done" && project.dueDate !== null && project.dueDate <= cutoff,
+    );
+  };
+
   return {
     /** 닉네임을 바꾼다. 앞뒤 공백을 없애고, 비어 있으면 닉네임을 없앤다. */
     async setNickname(input: string): Promise<Profile> {
@@ -460,36 +419,24 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
       });
       if (result.rows.length === 0) throw new ValidationError("프로필을 찾을 수 없어요.");
       return toProfile(result.rows[0]);
->>>>>>> main
     },
 
     /** 프로젝트 목록 (최신순, 같은 시각이면 id 내림차순) */
     async listProjects(): Promise<Project[]> {
-<<<<<<< HEAD
-      const result = await db.execute(
-        "SELECT id, title, description, due_date, created_at FROM projects ORDER BY created_at DESC, id DESC",
-      );
-=======
       const result = await db.execute({
         sql: `SELECT ${PROJECT_COLUMNS} FROM projects
               WHERE profile_id = ? ORDER BY created_at DESC, id DESC`,
         args: [profileId],
       });
->>>>>>> main
       return result.rows.map(toProject);
     },
 
     async createProject(input: ProjectInput): Promise<Project> {
       const { title, description, dueDate } = cleanProjectInput(input);
       const result = await db.execute({
-<<<<<<< HEAD
-        sql: "INSERT INTO projects (title, description, due_date) VALUES (?, ?, ?) RETURNING id, title, description, due_date, created_at",
-        args: [title, description, dueDate],
-=======
         sql: `INSERT INTO projects (profile_id, title, description, due_date) VALUES (?, ?, ?, ?)
               RETURNING ${PROJECT_COLUMNS}`,
         args: [profileId, title, description, dueDate],
->>>>>>> main
       });
       return toProject(result.rows[0]);
     },
@@ -497,13 +444,8 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
     async updateProject(id: number, input: ProjectInput): Promise<void> {
       const { title, description, dueDate } = cleanProjectInput(input);
       const result = await db.execute({
-<<<<<<< HEAD
-        sql: "UPDATE projects SET title = ?, description = ?, due_date = ? WHERE id = ?",
-        args: [title, description, dueDate, id],
-=======
         sql: "UPDATE projects SET title = ?, description = ?, due_date = ? WHERE id = ? AND profile_id = ?",
         args: [title, description, dueDate, id, profileId],
->>>>>>> main
       });
       if (result.rowsAffected === 0) throw new ValidationError("프로젝트를 찾을 수 없어요.");
     },
@@ -526,10 +468,6 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
     async getProject(id: number): Promise<ProjectDetail | null> {
       const [projectResult, taskResult] = await db.batch(
         [
-<<<<<<< HEAD
-          { sql: "SELECT id, title, description, due_date, created_at FROM projects WHERE id = ?", args: [id] },
-          { sql: `SELECT ${TASK_COLUMNS} FROM tasks WHERE project_id = ? ORDER BY ${TASK_ORDER}`, args: [id] },
-=======
           {
             sql: `SELECT ${PROJECT_COLUMNS} FROM projects WHERE id = ? AND profile_id = ?`,
             args: [id, profileId],
@@ -540,7 +478,6 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
                   ORDER BY ${TASK_ORDER}`,
             args: [id, profileId],
           },
->>>>>>> main
         ],
         "read",
       );
@@ -550,54 +487,14 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
       return { ...project, tasks, ...summarize(tasks, project.dueDate, today()) };
     },
 
-<<<<<<< HEAD
-    async getProjectSummaries(): Promise<(Project & ProjectSummary)[]> {
-      return getProjectSummaries();
-    },
+    getProjectSummaries,
+    getPriorityTasks,
+    getDeadlineProjects,
 
-    async getPriorityTasks(): Promise<UrgentTask[]> {
-      const cutoff = dateInSeoul(2);
-      const result = await db.execute({
-        sql: `SELECT ${TASK_COLUMNS.split(", ").map((column) => `t.${column}`).join(", ")}, p.title AS project_title
-              FROM tasks t JOIN projects p ON p.id = t.project_id
-              WHERE t.status != 'done'
-                AND (t.urgency = 'urgent' OR t.due_date <= ?)
-              ORDER BY CASE t.urgency WHEN 'urgent' THEN 0 ELSE 1 END,
-                CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END,
-                t.due_date ASC, t.created_at ASC, t.id ASC`,
-        args: [cutoff],
-      });
-      return result.rows.map((row) => ({ ...toTask(row), projectTitle: String(row.project_title) }));
-    },
-
-    async getDeadlineProjects(): Promise<(Project & ProjectSummary)[]> {
-      const cutoff = dateInSeoul(2);
-      const projects = await getProjectSummaries();
-      return projects.filter(
-        (project) => project.status !== "done" && project.dueDate !== null && project.dueDate <= cutoff,
-      );
-    },
-
-    /** 대시보드: 숫자 카드, 긴급 업무 목록, 프로젝트 카드 목록 */
-=======
     /** 대시보드: 숫자 카드, 먼저 할 업무 목록, 프로젝트 카드 목록 (모두 날짜 우선 순서) */
->>>>>>> main
     async getDashboard(): Promise<Dashboard> {
       const [projectResult, openTaskResult] = await db.batch(
         [
-<<<<<<< HEAD
-          `SELECT p.id, p.title, p.description, p.due_date, p.created_at,
-             COUNT(t.id) AS total,
-             COALESCE(SUM(t.status = 'done'), 0) AS done,
-             COALESCE(SUM(t.status = 'todo'), 0) AS todo
-           FROM projects p LEFT JOIN tasks t ON t.project_id = p.id
-           GROUP BY p.id
-           ORDER BY p.created_at DESC, p.id DESC`,
-          `SELECT ${TASK_COLUMNS.split(", ").map((c) => `t.${c}`).join(", ")}, p.title AS project_title
-           FROM tasks t JOIN projects p ON p.id = t.project_id
-           WHERE t.urgency = 'urgent' AND t.status != 'done'
-           ORDER BY t.created_at ASC, t.id ASC`,
-=======
           {
             sql: `SELECT p.id, p.title, p.description, p.created_at, p.due_date,
                     COUNT(t.id) AS total,
@@ -617,7 +514,6 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
                   ORDER BY t.created_at ASC, t.id ASC`,
             args: [profileId],
           },
->>>>>>> main
         ],
         "read",
       );
@@ -649,23 +545,13 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
     },
 
     async createTask(projectId: number, input: TaskInput): Promise<Task> {
-<<<<<<< HEAD
       const { title, description, status, urgency, dueDate } = cleanTaskInput(input);
-      // 프로젝트가 있을 때만 넣는다 (외래키 설정에 기대지 않음)
-      const result = await db.execute({
-        sql: `INSERT INTO tasks (project_id, title, description, status, urgency, due_date)
-              SELECT id, ?, ?, ?, ?, ? FROM projects WHERE id = ?
-              RETURNING ${TASK_COLUMNS}`,
-        args: [title, description, status, urgency, dueDate, projectId],
-=======
-      const { title, description, status, urgency } = cleanTaskInput(input);
       // 이 프로필의 프로젝트가 있을 때만 넣는다 (외래키 설정에 기대지 않음)
       const result = await db.execute({
-        sql: `INSERT INTO tasks (project_id, title, description, status, urgency)
-              SELECT id, ?, ?, ?, ? FROM projects WHERE id = ? AND profile_id = ?
+        sql: `INSERT INTO tasks (project_id, title, description, status, urgency, due_date)
+              SELECT id, ?, ?, ?, ?, ? FROM projects WHERE id = ? AND profile_id = ?
               RETURNING ${TASK_COLUMNS}`,
-        args: [title, description, status, urgency, projectId, profileId],
->>>>>>> main
+        args: [title, description, status, urgency, dueDate, projectId, profileId],
       });
       if (result.rows.length === 0) throw new ValidationError("프로젝트를 찾을 수 없어요.");
       return toTask(result.rows[0]);
@@ -674,14 +560,9 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
     async updateTask(id: number, input: TaskInput): Promise<void> {
       const { title, description, status, urgency, dueDate } = cleanTaskInput(input);
       const result = await db.execute({
-<<<<<<< HEAD
-        sql: "UPDATE tasks SET title = ?, description = ?, status = ?, urgency = ?, due_date = ? WHERE id = ?",
-        args: [title, description, status, urgency, dueDate, id],
-=======
-        sql: `UPDATE tasks SET title = ?, description = ?, status = ?, urgency = ?
+        sql: `UPDATE tasks SET title = ?, description = ?, status = ?, urgency = ?, due_date = ?
               WHERE id = ? AND project_id IN (${OWN_PROJECT_IDS})`,
-        args: [title, description, status, urgency, id, profileId],
->>>>>>> main
+        args: [title, description, status, urgency, dueDate, id, profileId],
       });
       if (result.rowsAffected === 0) throw new ValidationError("업무를 찾을 수 없어요.");
     },
@@ -782,6 +663,7 @@ export function createStore(db: Client, options: StoreOptions = {}) {
       await db.batch(TABLES, "write");
       await ensureColumn("projects", "profile_id", "INTEGER");
       await ensureColumn("projects", "due_date", "TEXT");
+      await ensureColumn("tasks", "due_date", "TEXT");
       await db.execute(PROFILE_INDEX);
     },
 

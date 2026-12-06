@@ -89,11 +89,7 @@ export async function createProjectAction(formData: FormData): Promise<ActionRes
     await store.createProject({
       title: text(formData, "title"),
       description: text(formData, "description"),
-<<<<<<< HEAD
       dueDate: text(formData, "dueDate") || null,
-=======
-      dueDate: text(formData, "dueDate"),
->>>>>>> main
     });
   });
 }
@@ -104,11 +100,7 @@ export async function updateProjectAction(id: number, formData: FormData): Promi
     await store.updateProject(id, {
       title: text(formData, "title"),
       description: text(formData, "description"),
-<<<<<<< HEAD
       dueDate: text(formData, "dueDate") || null,
-=======
-      dueDate: text(formData, "dueDate"),
->>>>>>> main
     });
   });
 }

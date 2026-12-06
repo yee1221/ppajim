@@ -9,6 +9,7 @@ import { NewProjectButton } from "./new-project-button";
 type AppShellProps = {
   projects: (Project & ProjectSummary)[];
   children: ReactNode;
+  profileLink?: ReactNode;
 };
 
 const primaryLinks = [
@@ -48,7 +49,7 @@ function Icon({ name }: { name: IconName }) {
   );
 }
 
-export function AppShell({ projects, children }: AppShellProps) {
+export function AppShell({ projects, children, profileLink }: AppShellProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -214,6 +215,9 @@ export function AppShell({ projects, children }: AppShellProps) {
         </nav>
 
         <div className="shrink-0 border-t border-zinc-100 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className={collapsed ? "md:hidden" : ""} onClick={closeMobileMenu}>
+            {profileLink}
+          </div>
           <Link
             href="/help"
             title={collapsed ? "서비스 이용 안내" : undefined}

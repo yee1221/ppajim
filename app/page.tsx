@@ -7,13 +7,9 @@ import { STATUS_LABEL } from "@/lib/labels";
 import { LoadDemoButton } from "@/components/load-demo-button";
 import { NewProfileNotice } from "@/components/new-profile-notice";
 import { NewProjectButton } from "@/components/new-project-button";
-<<<<<<< HEAD
 import { ProjectGrid } from "@/components/project-grid";
-import { UrgencyBadge } from "@/components/badges";
-=======
-import { ProgressBar } from "@/components/progress-bar";
 import { StartScreen } from "@/components/start-screen";
-import { DueBadge, StatusBadge, UrgencyBadge } from "@/components/badges";
+import { DueBadge, UrgencyBadge } from "@/components/badges";
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   // 쿠키(이 기기의 프로필), 주소, DB는 요청마다 새로 읽어야 하므로 Suspense 안에서 읽는다 (cacheComponents)
@@ -29,7 +25,6 @@ async function Home({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const current = await getCurrentProfile();
   if (!current) return <StartScreen />;
   const justCreated = (await searchParams).new === "1";
->>>>>>> main
 
   return (
     <div className="flex flex-col gap-8">
@@ -76,23 +71,17 @@ async function Dashboard({ profileId }: { profileId: number }) {
                   href={`/projects/${task.projectId}`}
                   className="flex min-w-0 flex-col gap-2 px-4 py-3 transition hover:bg-brand-soft/50 sm:flex-row sm:items-center sm:gap-3"
                 >
-<<<<<<< HEAD
                   <div className="flex min-w-0 items-center gap-2">
                     <UrgencyBadge urgency={task.urgency} />
                     <span className="min-w-0 flex-1 break-words font-medium text-zinc-900">{task.title}</span>
                   </div>
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 sm:ml-auto sm:justify-end">
-                    {task.dueDate && <span>마감 {task.dueDate}</span>}
+                    {task.dueDate && <span>업무 마감 {formatDueDate(task.dueDate)}</span>}
+                    {task.projectDueDate && <span>프로젝트 마감 {formatDueDate(task.projectDueDate)}</span>}
+                    <DueBadge daysLeft={task.daysLeft} imminent={task.imminent} />
                     <span>{STATUS_LABEL[task.status]}</span>
                     <span className="max-w-full break-words">{task.projectTitle} →</span>
                   </div>
-=======
-                  <UrgencyBadge urgency={task.urgency} />
-                  <span className="min-w-0 flex-1 truncate font-medium text-zinc-900">{task.title}</span>
-                  <span className="hidden shrink-0 text-xs text-zinc-500 sm:inline">{STATUS_LABEL[task.status]}</span>
-                  <DueBadge daysLeft={task.daysLeft} imminent={task.imminent} />
-                  <span className="max-w-[30%] shrink-0 truncate text-xs text-zinc-500">{task.projectTitle} →</span>
->>>>>>> main
                 </Link>
               </li>
             ))}
@@ -112,46 +101,7 @@ async function Dashboard({ profileId }: { profileId: number }) {
             <LoadDemoButton />
           </div>
         ) : (
-<<<<<<< HEAD
           <ProjectGrid projects={projects} />
-=======
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {projects.map((project) => (
-              <li key={project.id}>
-                <Link
-                  href={`/projects/${project.id}`}
-                  className="flex h-full flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5 transition hover:border-brand hover:shadow-sm"
-                >
-                  <div>
-                    <h3 className="break-words font-semibold text-zinc-900">{project.title}</h3>
-                    <p className={`mt-1 text-xs ${project.imminent ? "font-semibold text-red-600" : "text-zinc-500"}`}>
-                      {project.dueDate ? `마감 ${formatDueDate(project.dueDate)}` : "마감일 없음"}
-                    </p>
-                    {project.description && (
-                      <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{project.description}</p>
-                    )}
-                  </div>
-                  <div className="mt-auto">
-                    <div className="mb-1.5 flex justify-between text-xs font-medium text-zinc-600">
-                      <span>
-                        {project.doneCount} / {project.taskCount}개 완료
-                      </span>
-                      <span>{project.progress}%</span>
-                    </div>
-                    <ProgressBar value={project.progress} />
-                    <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
-                      <span>{project.taskCount}개 업무</span>
-                      <span className="flex items-center gap-1.5">
-                        <DueBadge daysLeft={project.daysLeft} imminent={project.imminent} />
-                        <StatusBadge status={project.status} />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
->>>>>>> main
         )}
       </section>
     </>

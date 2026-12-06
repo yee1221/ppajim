@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getStore } from "@/lib/db";
+import { getCurrentProfile } from "@/lib/profile-session";
 import { STATUS_LABEL } from "@/lib/labels";
 import { UrgencyBadge } from "@/components/badges";
 
@@ -19,7 +21,9 @@ export default function PriorityTasksPage() {
 }
 
 async function PriorityTasks() {
-  const tasks = await (await getStore()).getPriorityTasks();
+  const current = await getCurrentProfile();
+  if (!current) redirect("/");
+  const tasks = await (await getStore()).forProfile(current.profile.id).getPriorityTasks();
   if (tasks.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center text-sm text-zinc-500">
