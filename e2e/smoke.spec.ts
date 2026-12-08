@@ -112,8 +112,11 @@ test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시�
   await page.goto("/");
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toHaveCount(0);
+  // 프로필이 없으면 쓸 메뉴가 없으니 사이드바도 없다
+  await expect(page.getByRole("complementary", { name: "사이드바" })).toHaveCount(0);
 
   await startNewProfile(page);
+  await expect(page.getByRole("complementary", { name: "사이드바" })).toHaveCount(1);
   await expect(page.getByText("아직 프로젝트가 없어요.")).toBeVisible();
   await expect(page.getByRole("main").getByText("전체 프로젝트")).toBeVisible();
 
@@ -444,4 +447,19 @@ test("화면이 가로로 넘치지 않는다", async ({ page }) => {
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.getByText("저장했어요.")).toBeVisible();
   await overflow("내 프로필");
+});
+
+test("데스크톱에서 사이드바를 접으면 좁아지고, 본문이 가려지지 않는다", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "접기 버튼은 데스크톱에만 있다");
+  await startNewProfile(page);
+  const sidebar = page.getByRole("complementary", { name: "사이드바" });
+  const heading = page.getByRole("heading", { name: "나의 프로젝트" });
+
+  await page.getByRole("button", { name: "사이드바 접기" }).click();
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeLessThan(100);
+  const sidebarRight = (await sidebar.boundingBox())!;
+  await expect.poll(async () => (await heading.boundingBox())!.x).toBeGreaterThanOrEqual(sidebarRight.x + sidebarRight.width);
+
+  await page.getByRole("button", { name: "사이드바 펼치기" }).click();
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeGreaterThan(200);
 });
