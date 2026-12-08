@@ -1,10 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // 브라우저에서 실제로 눌러 보는 핵심 흐름. 로컬 테스트 DB만 사용한다.
-function dateOffset(days: number): string {
-  return new Date(Date.now() + 9 * 60 * 60 * 1000 + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
-
 async function openMenuLink(page: Page, name: string) {
   const menuButton = page.getByRole("button", { name: "메뉴 열기" });
   if (await menuButton.isVisible()) await menuButton.click();
@@ -27,7 +23,7 @@ async function startNewProfile(page: Page): Promise<string> {
 async function openProfile(page: Page, code: string) {
   await page.goto("/");
   await page.getByLabel("프로필 코드").fill(code);
-  await page.getByRole("button", { name: "열기" }).click();
+  await page.getByRole("button", { name: "열기", exact: true }).click();
 }
 
 async function createProject(page: Page, title: string) {
@@ -56,7 +52,7 @@ test("마감일을 넣으면 D-day 배지가 보이고, 지우면 사라진다",
   await dialog.getByRole("button", { name: "저장" }).click();
   await expect(dialog).toBeHidden();
 
-  const card = page.getByRole("link", { name: new RegExp(title) });
+  const card = page.getByRole("main").getByRole("link", { name: new RegExp(title) });
   await expect(card).toContainText("D-1");
   await card.click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
@@ -116,10 +112,13 @@ test("처음 접속하면 시작 화면 → 새로 시작하기 → 빈 대시�
   await page.goto("/");
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "나의 프로젝트" })).toHaveCount(0);
+  // 프로필이 없으면 쓸 메뉴가 없으니 사이드바도 없다
+  await expect(page.getByRole("complementary", { name: "사이드바" })).toHaveCount(0);
 
   await startNewProfile(page);
+  await expect(page.getByRole("complementary", { name: "사이드바" })).toHaveCount(1);
   await expect(page.getByText("아직 프로젝트가 없어요.")).toBeVisible();
-  await expect(page.getByText("전체 프로젝트")).toBeVisible();
+  await expect(page.getByRole("main").getByText("전체 프로젝트")).toBeVisible();
 
   // 다시 접속해도 같은 프로필이 열려 있다
   await page.reload();
@@ -158,7 +157,7 @@ test("다른 기기에서 프로필 코드를 입력하면 같은 프로젝트�
     // 소문자, `-` 없이 입력해도 열린다
     await openProfile(pageB, code.toLowerCase().replaceAll("-", ""));
     await expect(pageB.getByRole("heading", { name: "나의 프로젝트" })).toBeVisible();
-    await expect(pageB.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+    await expect(pageB.getByRole("main").getByRole("link", { name: new RegExp(title) })).toBeVisible();
   } finally {
     await a.close();
     await b.close();
@@ -169,7 +168,7 @@ test("없는 코드나 빈 칸은 안내만 보여 주고 열지 않는다", asy
   // Next.js의 화면 전환 안내도 alert 역할이라, 코드 입력 폼 안에서만 찾는다
   const form = page.locator("form", { has: page.getByLabel("프로필 코드") });
   await page.goto("/");
-  await page.getByRole("button", { name: "열기" }).click();
+  await page.getByRole("button", { name: "열기", exact: true }).click();
   await expect(form.getByRole("alert")).toHaveText("코드를 입력해 주세요.");
 
   await openProfile(page, "2222-2222-2222");
@@ -225,7 +224,7 @@ test("이 기기에서 나가기 → 시작 화면 → 코드로 다시 열면 �
   await expect(page.getByRole("button", { name: "새로 시작하기" })).toBeVisible();
 
   await openProfile(page, code);
-  await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: new RegExp(title) })).toBeVisible();
 });
 
 test("다른 프로필로 전환하고, 원래 코드로 돌아오면 원래 데이터가 그대로", async ({ browser, page }, testInfo) => {
@@ -259,14 +258,14 @@ test("다른 프로필로 전환하고, 원래 코드로 돌아오면 원래 데
     await expect(confirm).toContainText("돌아올 수 없어요");
     await confirm.getByRole("button", { name: "열기" }).click();
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("link", { name: new RegExp(theirTitle) })).toBeVisible();
-    await expect(page.getByRole("link", { name: new RegExp(myTitle) })).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("link", { name: new RegExp(theirTitle) })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: new RegExp(myTitle) })).toHaveCount(0);
 
     await page.goto("/profile");
     await form.getByLabel("프로필 코드").fill(myCode);
     await form.getByRole("button", { name: "열기" }).click();
     await confirm.getByRole("button", { name: "열기" }).click();
-    await expect(page.getByRole("link", { name: new RegExp(myTitle) })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: new RegExp(myTitle) })).toBeVisible();
   } finally {
     await other.close();
   }
@@ -292,12 +291,11 @@ test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async
   await expect(projectDialog.getByRole("alert")).toHaveText("제목을 입력해 주세요.");
 
   await projectDialog.getByLabel("제목").fill(title);
-  const dueDate = dateOffset(1);
-  await projectDialog.locator('input[name="dueDate"]').fill(dueDate);
+  await projectDialog.getByRole("button", { name: "내일" }).click();
   await projectDialog.getByRole("button", { name: "저장" }).click();
   await expect(projectDialog).toBeHidden();
 
-  const projectLink = page.getByRole("link", { name: new RegExp(title) }).last();
+  const projectLink = page.getByRole("main").getByRole("link", { name: new RegExp(title) }).last();
   const projectPath = await projectLink.getAttribute("href");
   if (!projectPath) throw new Error("새 프로젝트의 상세 링크가 없어요.");
   await projectLink.click();
@@ -308,7 +306,7 @@ test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async
   const taskDialog = page.getByRole("dialog", { name: "업무 추가" });
   await taskDialog.getByLabel("업무명").fill("포스터 출력");
   await taskDialog.getByLabel("긴급도").selectOption("urgent");
-  await taskDialog.locator('input[name="dueDate"]').fill(dueDate);
+  await taskDialog.getByRole("button", { name: "내일" }).click();
   await taskDialog.getByRole("button", { name: "저장" }).click();
   await expect(taskDialog).toBeHidden();
   // Next.js 16은 이전 화면을 숨긴 채 남겨 두므로, 진행률 영역 안에서만 확인한다
@@ -317,13 +315,15 @@ test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async
 
   await openMenuLink(page, "먼저 할 업무");
   await expect(page.getByRole("heading", { name: "먼저 할 업무" })).toBeVisible();
-  const priorityTask = page.getByRole("link", { name: new RegExp(`포스터 출력 ${title}`) });
+  const priorityTask = page.getByRole("main").getByRole("link", { name: new RegExp(`포스터 출력.*${title}`) });
   await expect(priorityTask).toBeVisible();
-  await expect(priorityTask).toContainText(`마감 ${dueDate}`);
+  // 내일 마감인 프로젝트(임박)의 긴급 업무라서 들어온다. 업무 마감도 읽기 쉬운 날짜로 보인다
+  await expect(priorityTask).toContainText("D-1");
+  await expect(priorityTask).toContainText(/업무 마감 \d+월 \d+일 \(.\)/);
 
   await openMenuLink(page, "마감 임박");
   await expect(page.getByRole("heading", { name: "마감 임박" })).toBeVisible();
-  await expect(page.getByRole("link", { name: new RegExp(title) }).first()).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: new RegExp(title) }).first()).toBeVisible();
   await page.goto(projectPath);
 
   // 체크박스는 서버 저장이 끝난 뒤 체크 상태로 바뀐다
@@ -335,12 +335,12 @@ test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async
 
   await openMenuLink(page, "완료된 프로젝트");
   await expect(page.getByRole("heading", { name: "완료된 프로젝트" })).toBeVisible();
-  await expect(page.getByRole("link", { name: new RegExp(title) }).first()).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: new RegExp(title) }).first()).toBeVisible();
   await page.goto(projectPath);
   await page.getByRole("combobox", { name: "포스터 출력 진행 상태" }).selectOption("todo");
   await openMenuLink(page, "시작 전");
   await expect(page.getByRole("heading", { name: "시작 전 프로젝트" })).toBeVisible();
-  await expect(page.getByRole("link", { name: new RegExp(title) }).first()).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: new RegExp(title) }).first()).toBeVisible();
 
   await page.goto(projectPath);
   await page.getByRole("button", { name: "삭제", exact: true }).click();
@@ -348,7 +348,7 @@ test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async
   await expect(confirm).toContainText("업무 1개");
   await confirm.getByRole("button", { name: "삭제" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
 });
 
 test("다른 기기(브라우저)의 프로필 프로젝트는 보이지 않는다", async ({ browser }, testInfo) => {
@@ -361,11 +361,11 @@ test("다른 기기(브라우저)의 프로필 프로젝트는 보이지 않는�
 
     await startNewProfile(pageA);
     await createProject(pageA, title);
-    const href = await pageA.getByRole("link", { name: new RegExp(title) }).getAttribute("href");
+    const href = await pageA.getByRole("main").getByRole("link", { name: new RegExp(title) }).getAttribute("href");
 
     await startNewProfile(pageB);
     await expect(pageB.getByText("아직 프로젝트가 없어요.")).toBeVisible();
-    await expect(pageB.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
+    await expect(pageB.getByRole("main").getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
 
     // 주소를 알아도 B는 A의 프로젝트를 볼 수 없다
     await pageB.goto(href!);
@@ -447,4 +447,19 @@ test("화면이 가로로 넘치지 않는다", async ({ page }) => {
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.getByText("저장했어요.")).toBeVisible();
   await overflow("내 프로필");
+});
+
+test("데스크톱에서 사이드바를 접으면 좁아지고, 본문이 가려지지 않는다", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "접기 버튼은 데스크톱에만 있다");
+  await startNewProfile(page);
+  const sidebar = page.getByRole("complementary", { name: "사이드바" });
+  const heading = page.getByRole("heading", { name: "나의 프로젝트" });
+
+  await page.getByRole("button", { name: "사이드바 접기" }).click();
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeLessThan(100);
+  const sidebarRight = (await sidebar.boundingBox())!;
+  await expect.poll(async () => (await heading.boundingBox())!.x).toBeGreaterThanOrEqual(sidebarRight.x + sidebarRight.width);
+
+  await page.getByRole("button", { name: "사이드바 펼치기" }).click();
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeGreaterThan(200);
 });

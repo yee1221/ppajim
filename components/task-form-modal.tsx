@@ -5,6 +5,7 @@ import type { ActionResult } from "@/app/actions";
 import { STATUSES, STATUS_LABEL, URGENCIES, URGENCY_LABEL } from "@/lib/labels";
 import { DESCRIPTION_MAX, TITLE_MAX } from "@/lib/limits";
 import type { TaskInput } from "@/lib/store";
+import { DueDatePicker } from "./due-date-picker";
 import { Modal } from "./modal";
 
 type TaskFormModalProps = {
@@ -54,15 +55,7 @@ export function TaskFormModal({ heading, action, initial, onClose }: TaskFormMod
             className={`resize-none ${FIELD}`}
           />
         </label>
-        <label className={LABEL}>
-          마감일 <span className="font-normal text-zinc-400">(선택)</span>
-          <input
-            name="dueDate"
-            type="date"
-            defaultValue={initial?.dueDate ?? ""}
-            className={`min-h-11 ${FIELD}`}
-          />
-        </label>
+        <DueDatePicker name="dueDate" defaultValue={initial?.dueDate ?? null} />
         <div className="grid grid-cols-2 gap-3">
           <label className={LABEL}>
             진행 상태

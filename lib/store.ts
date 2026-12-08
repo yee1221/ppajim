@@ -344,70 +344,6 @@ const OWN_PROJECT_IDS = "SELECT id FROM projects WHERE profile_id = ?";
 
 /** 프로필 하나 안에서만 프로젝트·업무를 읽고 쓰는 저장소. today()는 오늘의 한국 날짜(YYYY-MM-DD)를 준다. */
 function createProfileStore(db: Client, profileId: number, today: () => string) {
-  const getProjectSummaries = async (): Promise<(Project & ProjectSummary)[]> => {
-    const result = await db.execute({
-      sql: `SELECT p.id, p.title, p.description, p.created_at, p.due_date,
-              COUNT(t.id) AS total,
-              COALESCE(SUM(t.status = 'done'), 0) AS done,
-              COALESCE(SUM(t.status = 'todo'), 0) AS todo
-            FROM projects p LEFT JOIN tasks t ON t.project_id = p.id
-            WHERE p.profile_id = ?
-            GROUP BY p.id
-            ORDER BY p.created_at DESC, p.id DESC`,
-      args: [profileId],
-    });
-    const day = today();
-    return result.rows.map((row) => {
-      const project = toProject(row);
-      return {
-        ...project,
-        ...summarizeCounts(
-          { done: Number(row.done), todo: Number(row.todo), total: Number(row.total) },
-          project.dueDate,
-          day,
-        ),
-      };
-    });
-  };
-
-  const getPriorityTasks = async (): Promise<PriorityTask[]> => {
-    const [projects, result] = await Promise.all([
-      getProjectSummaries(),
-      db.execute({
-        sql: `SELECT ${TASK_COLUMNS.split(", ").map((column) => `t.${column}`).join(", ")},
-                p.title AS project_title
-              FROM tasks t JOIN projects p ON p.id = t.project_id
-              WHERE p.profile_id = ? AND t.status != 'done'
-                AND (t.urgency = 'urgent' OR t.due_date <= ?)
-              ORDER BY CASE t.urgency WHEN 'urgent' THEN 0 ELSE 1 END,
-                CASE WHEN t.due_date IS NULL THEN 1 ELSE 0 END,
-                t.due_date ASC, t.created_at ASC, t.id ASC`,
-        args: [profileId, addDays(today(), IMMINENT_DAYS)],
-      }),
-    ]);
-    const projectById = new Map(projects.map((project) => [project.id, project]));
-    return result.rows.map((row) => {
-      const task = toTask(row);
-      const project = projectById.get(task.projectId);
-      if (!project) throw new Error(`Priority task ${task.id} has no project summary.`);
-      return {
-        ...task,
-        projectTitle: String(row.project_title),
-        projectDueDate: project.dueDate,
-        daysLeft: project.daysLeft,
-        imminent: project.imminent,
-      };
-    });
-  };
-
-  const getDeadlineProjects = async (): Promise<(Project & ProjectSummary)[]> => {
-    const cutoff = addDays(today(), IMMINENT_DAYS);
-    const projects = await getProjectSummaries();
-    return projects.filter(
-      (project) => project.status !== "done" && project.dueDate !== null && project.dueDate <= cutoff,
-    );
-  };
-
   return {
     /** 닉네임을 바꾼다. 앞뒤 공백을 없애고, 비어 있으면 닉네임을 없앤다. */
     async setNickname(input: string): Promise<Profile> {
@@ -487,9 +423,20 @@ function createProfileStore(db: Client, profileId: number, today: () => string) 
       return { ...project, tasks, ...summarize(tasks, project.dueDate, today()) };
     },
 
-    getProjectSummaries,
-    getPriorityTasks,
-    getDeadlineProjects,
+    /** 모든 프로젝트 카드 (대시보드와 같은 날짜 우선 순서) */
+    async getProjectSummaries(): Promise<ProjectCard[]> {
+      return (await this.getDashboard()).projects;
+    },
+
+    /** 먼저 할 업무 (대시보드와 같은 규칙·순서) */
+    async getPriorityTasks(): Promise<PriorityTask[]> {
+      return (await this.getDashboard()).priorityTasks;
+    },
+
+    /** 임박 프로젝트만 (완료가 아니고 마감까지 2일 이하이거나 지남), 날짜 우선 순서 */
+    async getDeadlineProjects(): Promise<ProjectCard[]> {
+      return (await this.getDashboard()).projects.filter((project) => project.imminent);
+    },
 
     /** 대시보드: 숫자 카드, 먼저 할 업무 목록, 프로젝트 카드 목록 (모두 날짜 우선 순서) */
     async getDashboard(): Promise<Dashboard> {

@@ -49,16 +49,6 @@ export function ProjectFormModal({ heading, action, initial, onClose }: ProjectF
             className="min-h-11 resize-none rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700">
-          마감일 <span className="font-normal text-zinc-400">(선택)</span>
-          <input
-            name="dueDate"
-            type="date"
-            defaultValue={initial?.dueDate ?? ""}
-            className="min-h-11 rounded-lg border border-zinc-300 px-3 py-2 font-normal text-zinc-900 outline-none focus:border-brand"
-          />
-        </label>
-
         <DueDatePicker name="dueDate" defaultValue={initial?.dueDate ?? null} />
 
         {state && !state.ok && (

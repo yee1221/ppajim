@@ -120,9 +120,9 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
       <aside
         id="app-sidebar"
         aria-label="사이드바"
-        className={`fixed bottom-0 left-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-50 flex w-[min(84vw,300px)] flex-col border-r border-zinc-200 bg-white transition-[width,transform] duration-200 md:top-0 md:w-[248px] md:translate-x-0 ${
+        className={`fixed bottom-0 left-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-50 flex w-[min(84vw,300px)] flex-col border-r border-zinc-200 bg-white transition-[width,transform] duration-200 md:top-0 md:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
-        } ${collapsed ? "md:w-[76px]" : ""}`}
+        } ${collapsed ? "md:w-[76px]" : "md:w-[248px]"}`}
       >
         <div className={`hidden h-16 shrink-0 items-center border-b border-zinc-100 px-4 md:flex ${collapsed ? "md:justify-center md:px-2" : "justify-between"}`}>
           <Link href="/" title="대시보드" className={`truncate text-xl font-extrabold tracking-tight text-title ${collapsed ? "md:hidden" : ""}`}>
@@ -237,7 +237,7 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
           {children}
         </main>
         <footer className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-zinc-400 md:py-6">
-          빠짐표 · 프로젝트의 진행 과정을 기록하다.
+          빠짐표 · 과제와 프로젝트 마감 관리
         </footer>
       </div>
     </div>
