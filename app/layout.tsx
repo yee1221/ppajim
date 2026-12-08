@@ -58,7 +58,7 @@ function StartLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">{children}</main>
-      <footer className="py-6 text-center text-xs text-zinc-400">빠짐표 · 프로젝트의 진행 과정을 기록하다.</footer>
+      <footer className="py-6 text-center text-xs text-zinc-400">빠짐표 · 과제와 프로젝트 마감 관리</footer>
     </div>
   );
 }

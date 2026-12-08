@@ -237,7 +237,7 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
           {children}
         </main>
         <footer className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-zinc-400 md:py-6">
-          빠짐표 · 프로젝트의 진행 과정을 기록하다.
+          빠짐표 · 과제와 프로젝트 마감 관리
         </footer>
       </div>
     </div>
