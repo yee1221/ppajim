@@ -1,15 +1,12 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { getStore } from "@/lib/db";
-import { formatDueDate } from "@/lib/due-date";
 import { getCurrentProfile } from "@/lib/profile-session";
-import { STATUS_LABEL } from "@/lib/labels";
 import { LoadDemoButton } from "@/components/load-demo-button";
 import { NewProfileNotice } from "@/components/new-profile-notice";
 import { NewProjectButton } from "@/components/new-project-button";
 import { ProjectGrid } from "@/components/project-grid";
 import { StartScreen } from "@/components/start-screen";
-import { DueBadge, UrgencyBadge } from "@/components/badges";
+import { PriorityTaskList } from "@/components/priority-task-list";
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   // 쿠키(이 기기의 프로필), 주소, DB는 요청마다 새로 읽어야 하므로 Suspense 안에서 읽는다 (cacheComponents)
@@ -59,34 +56,7 @@ async function Dashboard({ profileId }: { profileId: number }) {
       <section>
         <h2 className="text-lg font-semibold text-zinc-900">먼저 할 업무</h2>
         <p className="mb-3 mt-0.5 text-xs text-zinc-500">마감이 2일 안으로 다가온 프로젝트의 업무와 긴급 업무예요.</p>
-        {priorityTasks.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center text-sm text-zinc-500">
-            지금 급한 업무가 없어요 👍
-          </p>
-        ) : (
-          <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white">
-            {priorityTasks.map((task) => (
-              <li key={task.id}>
-                <Link
-                  href={`/projects/${task.projectId}`}
-                  className="flex min-w-0 flex-col gap-2 px-4 py-3 transition hover:bg-brand-soft/50 sm:flex-row sm:items-center sm:gap-3"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <UrgencyBadge urgency={task.urgency} />
-                    <span className="min-w-0 flex-1 break-words font-medium text-zinc-900">{task.title}</span>
-                  </div>
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 sm:ml-auto sm:justify-end">
-                    {task.dueDate && <span>업무 마감 {formatDueDate(task.dueDate)}</span>}
-                    {task.projectDueDate && <span>프로젝트 마감 {formatDueDate(task.projectDueDate)}</span>}
-                    <DueBadge daysLeft={task.daysLeft} imminent={task.imminent} />
-                    <span>{STATUS_LABEL[task.status]}</span>
-                    <span className="max-w-full break-words">{task.projectTitle} →</span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        <PriorityTaskList tasks={priorityTasks} />
       </section>
 
       <section>

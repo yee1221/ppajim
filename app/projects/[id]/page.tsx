@@ -50,7 +50,6 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
           {project.description && (
             <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-500">{project.description}</p>
           )}
-          {project.dueDate && <p className="mt-2 text-sm font-medium text-zinc-600">마감일 · {project.dueDate}</p>}
         </div>
         <ProjectActions project={project} />
       </section>

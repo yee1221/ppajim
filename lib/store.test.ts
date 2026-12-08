@@ -899,7 +899,7 @@ describe("먼저 할 업무", () => {
 });
 
 describe("마감일이 있는 우선 업무와 프로젝트", () => {
-  it("먼저 할 업무에는 미완료 긴급 업무와 2일 이내 업무만 포함한다", async () => {
+  it("먼저 할 업무 페이지는 대시보드와 같은 규칙: 업무 마감일은 참고용이고 순서에 쓰지 않는다", async () => {
     const project = await mine.createProject({ title: "마감 테스트", description: "" });
     const urgentFarAway = await mine.createTask(project.id, {
       title: "긴급",
@@ -930,7 +930,10 @@ describe("마감일이 있는 우선 업무와 프로젝트", () => {
       dueDate: dateOffset(0),
     });
 
-    expect((await mine.getPriorityTasks()).map((task) => task.id)).toEqual([urgentFarAway.id, dueSoon.id]);
+    // 프로젝트에 마감일이 없으니 임박이 아니다 → 긴급 업무만 들어간다. 업무 마감일(dueSoon)은 순서에 쓰지 않는다
+    expect((await mine.getPriorityTasks()).map((task) => task.id)).toEqual([urgentFarAway.id]);
+    expect(dueSoon.dueDate).toBe(dateOffset(2));
+    expect(await mine.getPriorityTasks()).toEqual((await mine.getDashboard()).priorityTasks);
   });
 
   it("마감 임박 프로젝트는 미완료 상태이며 마감일이 2일 이내인 경우만 반환한다", async () => {
@@ -945,7 +948,8 @@ describe("마감일이 있는 우선 업무와 프로젝트", () => {
       urgency: "normal",
     });
 
-    expect((await mine.getDeadlineProjects()).map((project) => project.id)).toEqual([upcoming.id, overdue.id]);
+    // 날짜 우선 순서: 지난 마감이 먼저
+    expect((await mine.getDeadlineProjects()).map((project) => project.id)).toEqual([overdue.id, upcoming.id]);
   });
 
   it("완료된 프로젝트에서 업무 상태를 바꾸면 마감 필터에 다시 포함한다", async () => {

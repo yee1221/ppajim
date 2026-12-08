@@ -11,6 +11,7 @@ import {
 import { STATUSES, STATUS_LABEL, URGENCIES, URGENCY_LABEL } from "@/lib/labels";
 import type { Task, TaskStatus, Urgency } from "@/lib/store";
 import { URGENCY_STYLE } from "./badges";
+import { formatDueDate } from "@/lib/due-date";
 import { ConfirmDialog } from "./confirm-dialog";
 import { TaskFormModal } from "./task-form-modal";
 
@@ -60,7 +61,7 @@ export function TaskItem({ task }: { task: Task }) {
             {task.title}
           </p>
           {task.description && <p className="break-words text-xs text-zinc-500">{task.description}</p>}
-          {task.dueDate && <p className="mt-1 text-xs text-zinc-500">마감일 · {task.dueDate}</p>}
+          {task.dueDate && <p className="mt-1 text-xs text-zinc-500">업무 마감 {formatDueDate(task.dueDate)}</p>}
         </div>
 
         <div className="ml-8 flex shrink-0 items-center gap-2 sm:ml-0">

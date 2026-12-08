@@ -11,7 +11,8 @@ export default function HelpPage() {
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-zinc-600">
           <li>프로젝트를 만들고 마감일, 설명, 세부 업무를 함께 관리할 수 있어요.</li>
           <li>업무 상태와 긴급도를 바꾸면 프로젝트 상태와 진행률이 자동으로 계산돼요.</li>
-          <li>먼저 할 업무에는 미완료 긴급 업무와 마감일까지 2일 이하인 업무가 모여요.</li>
+          <li>프로젝트 마감이 2일 안으로 다가오면 D-day가 빨갛게 표시되고, 그 프로젝트의 업무와 긴급 업무가 &ldquo;먼저 할 업무&rdquo;에 모여요.</li>
+          <li>대시보드는 마감이 급한 프로젝트부터 보여 줘요. 업무에 적은 마감일은 참고용이에요.</li>
           <li>완료된 프로젝트도 삭제되지 않고 완료된 프로젝트 목록에서 다시 볼 수 있어요.</li>
         </ul>
       </section>
@@ -26,8 +27,8 @@ export default function HelpPage() {
       </section>
 
       <p className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-title">
-        현재는 로그인과 사용자별 데이터 분리가 없습니다. Vercel 앱과 Turso DB를 사용하는 모든 방문자가 같은 프로젝트와 업무를 조회하고 수정할 수 있어요.
-        개인 데이터 보호나 사용자 기기 간 개인 동기화가 필요하다면 계정 인증과 데이터 소유권을 별도로 설계해야 합니다.
+        로그인 대신 <strong>프로필 코드</strong>로 각자의 데이터를 나눠요. 내 프로젝트는 나만 볼 수 있고, 다른 기기에서 같은 코드를 입력하면 같은 데이터를 이어서 쓸 수 있어요.
+        코드는 &ldquo;내 프로필&rdquo;에서 확인할 수 있으니 잊어버리지 않게 꼭 따로 적어 두세요.
       </p>
     </article>
   );
