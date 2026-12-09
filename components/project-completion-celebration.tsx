@@ -16,7 +16,7 @@ const CONFETTI = Array.from({ length: PIECE_COUNT }, (_, index) => ({
   left: `${(index / PIECE_COUNT) * 100 + spread(index, 1) * (100 / PIECE_COUNT)}%`,
   drift: `${(spread(index, 2) - 0.5) * 160}px`,
   spin: `${360 + spread(index, 3) * 540}deg`,
-  duration: `${2200 + spread(index, 4) * 1000}ms`,
+  duration: `${2000 + spread(index, 4) * 800}ms`,
   delay: `${spread(index, 5) * 700}ms`,
   // 길쭉한 종이 조각과 작은 동그라미를 섞는다
   round: index % 4 === 0,

@@ -44,8 +44,8 @@ textarea {
   height: 13px;
   border-radius: 2px;
   opacity: 0;
-  animation: project-confetti-fall var(--confetti-duration) cubic-bezier(0.25, 0.6, 0.45, 1)
-    var(--confetti-delay) both;
+  /* 일정한 속도로 떨어져야 화면 위치(50vh, 75vh)와 옅어지는 구간이 정확히 맞는다 */
+  animation: project-confetti-fall var(--confetti-duration) linear var(--confetti-delay) both;
 }
 
 .project-confetti-round {
@@ -67,20 +67,23 @@ textarea {
   animation: project-celebration-pop 4s ease-out both;
 }
 
+/* 화면 절반(50vh)까지는 또렷하게 떨어지고, 거기서부터 옅어져 3/4(75vh)에서 완전히 사라진다 */
 @keyframes project-confetti-fall {
   0% {
     opacity: 0;
     transform: translate3d(0, 0, 0) rotate3d(1, 1, 0, 0deg);
   }
-  8% {
+  6% {
     opacity: 1;
   }
-  80% {
+  66% {
     opacity: 1;
+    transform: translate3d(calc(var(--confetti-drift) * 0.66), 50vh, 0)
+      rotate3d(1, 1, 0, calc(var(--confetti-spin) * 0.66));
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--confetti-drift), 100vh, 0) rotate3d(1, 1, 0, var(--confetti-spin));
+    transform: translate3d(var(--confetti-drift), 75vh, 0) rotate3d(1, 1, 0, var(--confetti-spin));
   }
 }
 
