@@ -2,9 +2,11 @@
 
 import { Fragment, useState, type CSSProperties } from "react";
 
-// 앱 색깔만 쓴다: 브랜드 주황빨강, 연한 주황, 제목 회청색, 연한 회청색
-const COLORS = ["#e0401c", "#f39a7c", "#4b6685", "#a9bbd0"];
+// 밝고 산뜻한 색: 브랜드 주황에 가까운 산호빨강을 중심으로 노랑, 파랑, 민트, 라벤더, 핑크
+const COLORS = ["#ff5a36", "#ffc02e", "#4a8cff", "#2fd18a", "#a98bff", "#ff86b0"];
 const PIECE_COUNT = 44;
+// 모든 조각이 이 시간(ms) 안에 사라진다
+const LAST_MS = 2950;
 
 // 매번 같은 모양이 나오도록 Math.random 대신 정해진 규칙으로 흩뿌린다
 const spread = (index: number, salt: number) => {
@@ -14,32 +16,58 @@ const spread = (index: number, salt: number) => {
 
 const CONFETTI = Array.from({ length: PIECE_COUNT }, (_, index) => {
   const drift = (spread(index, 2) - 0.5) * 160;
+  const swayDirection = index % 2 === 0 ? 1 : -1;
+  // 각진 네모 색종이: 정사각형과 직사각형을 섞고, 크기도 조금씩 다르게 한다
+  const square = index % 3 === 0;
+  const size = 7 + spread(index, 8) * 3;
+  const duration = 1400 + spread(index, 4) * 1400;
+  const swayDuration = 800 + spread(index, 14) * 700;
   return {
     left: `${(index / PIECE_COUNT) * 100 + spread(index, 1) * (100 / PIECE_COUNT)}%`,
+    width: `${size}px`,
+    height: `${square ? size : size * (1.4 + spread(index, 13) * 0.4)}px`,
     // 떨어지면서 옆으로 조금씩 흘러가는 거리
     drift: `${drift}px`,
-    // 좌우로 살랑살랑 흔들리는 폭
-    sway: `${(14 + spread(index, 6) * 16) * (index % 2 === 0 ? 1 : -1)}px`,
+    // 좌우로 살랑살랑 흔들리는 폭과, 그때 진자처럼 기울어지는 각도
+    sway: `${(14 + spread(index, 6) * 16) * swayDirection}px`,
+    tilt: `${(18 + spread(index, 9) * 22) * swayDirection}deg`,
     // 사라질 때 흘러가던 쪽으로 휙 날아가는 거리
     fly: `${(60 + spread(index, 7) * 70) * (drift >= 0 ? 1 : -1)}px`,
-    spin: `${360 + spread(index, 3) * 540}deg`,
-    // 75vh까지 2.2~2.8초에 떨어진다
-    duration: `${2200 + spread(index, 4) * 600}ms`,
-    // 시작 시점을 넓게 흩어서 한 줄로 몰려 떨어지지 않게 한다
-    delay: `${spread(index, 5) * 900}ms`,
-    // 길쭉한 종이 조각과 작은 동그라미를 섞는다
-    round: index % 4 === 0,
+    // 조각마다 다른 축으로, 다른 빠르기로 뒤집힌다
+    flipX: (spread(index, 10) * 2 - 1).toFixed(2),
+    flipY: (spread(index, 11) * 2 - 1).toFixed(2),
+    flipDuration: `${500 + spread(index, 12) * 700}ms`,
+    // 조각마다 떨어지는 빠르기를 크게 다르게 한다 (75vh까지 1.4~2.8초)
+    // → 빠른 조각이 느린 조각을 앞질러서, 한 장의 판처럼 같이 내려오지 않는다
+    duration: `${duration}ms`,
+    // 출발 시점은 -0.7초부터, 3초 안에 사라질 수 있는 가장 늦은 시점 사이에서 고른다
+    // 음수면 이미 떨어지던 중인 높이에서 나타나서 시작하자마자 위아래로 퍼진다
+    // 바로 옆 조각끼리는 출발 시점이 크게 다르게 섞는다 (17과 44는 서로소라서 고르게 섞인다)
+    delay: `${-700 + (((index * 17) % PIECE_COUNT) / PIECE_COUNT) * (LAST_MS - duration + 700)}ms`,
+    // 흔들리는 박자(0.8~1.5초)와 시작 위치도 조각마다 다르게 한다
+    swayDuration: `${swayDuration}ms`,
+    swayDelay: `${-spread(index, 15) * swayDuration * 2}ms`,
     color: COLORS[index % COLORS.length],
   };
 });
 
 type ConfettiStyle = CSSProperties & {
+  "--confetti-w": string;
+  "--confetti-h": string;
   "--confetti-drift": string;
   "--confetti-sway": string;
+  "--confetti-tilt": string;
   "--confetti-fly": string;
-  "--confetti-spin": string;
   "--confetti-duration": string;
   "--confetti-delay": string;
+  "--sway-duration": string;
+  "--sway-delay": string;
+};
+
+type PaperStyle = CSSProperties & {
+  "--flip-x": string;
+  "--flip-y": string;
+  "--flip-duration": string;
 };
 
 /**
@@ -89,20 +117,37 @@ export function ProjectCompletionCelebration({
         {CONFETTI.map((piece, index) => (
           <span
             key={index}
-            className={`project-confetti ${piece.round ? "project-confetti-round" : ""}`}
+            className="project-confetti"
             style={
               {
                 left: piece.left,
-                backgroundColor: piece.color,
+                "--confetti-w": piece.width,
+                "--confetti-h": piece.height,
                 "--confetti-drift": piece.drift,
                 "--confetti-sway": piece.sway,
+                "--confetti-tilt": piece.tilt,
                 "--confetti-fly": piece.fly,
-                "--confetti-spin": piece.spin,
                 "--confetti-duration": piece.duration,
                 "--confetti-delay": piece.delay,
+                "--sway-duration": piece.swayDuration,
+                "--sway-delay": piece.swayDelay,
               } as ConfettiStyle
             }
-          />
+          >
+            <span className="project-confetti-sway">
+              <span
+                className="project-confetti-paper"
+                style={
+                  {
+                    backgroundColor: piece.color,
+                    "--flip-x": piece.flipX,
+                    "--flip-y": piece.flipY,
+                    "--flip-duration": piece.flipDuration,
+                  } as PaperStyle
+                }
+              />
+            </span>
+          </span>
         ))}
       </span>
     </Fragment>
