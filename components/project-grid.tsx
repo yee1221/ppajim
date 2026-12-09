@@ -3,7 +3,6 @@ import { formatDueDate } from "@/lib/due-date";
 import type { Project, ProjectSummary } from "@/lib/store";
 import { DueBadge, StatusBadge } from "./badges";
 import { ProgressBar } from "./progress-bar";
-import { ProjectCompletionCelebration } from "./project-completion-celebration";
 
 export function ProjectGrid({ projects }: { projects: (Project & ProjectSummary)[] }) {
   if (projects.length === 0) {
@@ -17,7 +16,7 @@ export function ProjectGrid({ projects }: { projects: (Project & ProjectSummary)
   return (
     <ul className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {projects.map((project) => (
-        <li key={project.id} className="relative min-w-0">
+        <li key={project.id} className="min-w-0">
           <Link
             href={`/projects/${project.id}`}
             className="flex h-full min-w-0 flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 transition hover:border-brand hover:bg-brand-soft/50 hover:shadow-sm sm:p-5"
@@ -48,10 +47,6 @@ export function ProjectGrid({ projects }: { projects: (Project & ProjectSummary)
               </div>
             </div>
           </Link>
-          <ProjectCompletionCelebration
-            doneCount={project.doneCount}
-            taskCount={project.taskCount}
-          />
         </li>
       ))}
     </ul>

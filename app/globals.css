@@ -39,45 +39,280 @@ textarea {
 
 .project-confetti {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 7px;
-  height: 11px;
-  border-radius: 2px;
+  top: -16px;
+  width: var(--confetti-w);
+  height: var(--confetti-h);
   opacity: 0;
-  animation: project-firework 1.6s cubic-bezier(0.16, 0.7, 0.3, 1) var(--confetti-delay) both;
+  animation: project-confetti-fall var(--confetti-duration) linear var(--confetti-delay) both;
+}
+
+.project-confetti-sway {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: project-confetti-sway var(--sway-duration) ease-in-out var(--sway-delay) infinite alternate;
+}
+
+.project-confetti-paper {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 1px;
+  /* 종이 표면의 은은한 광택 */
+  background-image: linear-gradient(135deg, rgb(255 255 255 / 40%), rgb(255 255 255 / 0%) 55%);
+  /* 화면 위쪽 여기저기에서 툭 생기지 않게, 처음 0.15초 동안 살짝 떠오르듯 나타난다 */
+  animation:
+    project-confetti-flip var(--flip-duration) linear infinite,
+    project-confetti-appear 150ms ease-out both;
+}
+
+@keyframes project-confetti-appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .project-celebration-message {
-  position: absolute;
-  top: 0.65rem;
-  right: 0.75rem;
+  flex-shrink: 0;
   border: 1px solid rgb(16 185 129 / 25%);
   border-radius: 9999px;
   background: rgb(255 255 255 / 95%);
-  padding: 0.35rem 0.7rem;
+  padding: 0.125rem 0.6rem;
+  line-height: 1.125rem;
   color: #047857;
   font-size: 0.75rem;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 10%);
-  animation: project-celebration-pop 2.6s ease-out both;
+  /* 색종이가 다 사라진 뒤에 문구도 사라진다 */
+  /* 색종이와 함께 3초 안에 사라진다 */
+  animation: project-celebration-pop 3s ease-out both;
 }
 
-@keyframes project-firework {
-  0% {
+/* 거의 일정한 속도로 떨어지면서 옆으로 조금씩 흘러가다가,
+   화면 절반(50vh)부터 옆으로 날아가며 톡 작아지고 살짝 옅어져서 3/4(75vh)에서 사라진다. 아래 키프레임은 이 움직임을 계산해서 만든 값이다 */
+@keyframes project-confetti-fall {
+  0.0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.25) rotate(0deg);
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.0 + var(--confetti-fly) * 0.0),
+        0.0vh,
+        0
+      )
+      scale(1.0);
   }
-  12% {
-    opacity: 1;
+  5.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.041 + var(--confetti-fly) * 0.0),
+        3.04vh,
+        0
+      )
+      scale(1.0);
+  }
+  10.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.082 + var(--confetti-fly) * 0.0),
+        6.15vh,
+        0
+      )
+      scale(1.0);
+  }
+  15.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.124 + var(--confetti-fly) * 0.0),
+        9.34vh,
+        0
+      )
+      scale(1.0);
+  }
+  20.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.168 + var(--confetti-fly) * 0.0),
+        12.6vh,
+        0
+      )
+      scale(1.0);
+  }
+  25.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.212 + var(--confetti-fly) * 0.0),
+        15.94vh,
+        0
+      )
+      scale(1.0);
+  }
+  30.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.258 + var(--confetti-fly) * 0.0),
+        19.35vh,
+        0
+      )
+      scale(1.0);
+  }
+  35.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.304 + var(--confetti-fly) * 0.0),
+        22.84vh,
+        0
+      )
+      scale(1.0);
+  }
+  40.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.352 + var(--confetti-fly) * 0.0),
+        26.4vh,
+        0
+      )
+      scale(1.0);
+  }
+  45.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.401 + var(--confetti-fly) * 0.0),
+        30.04vh,
+        0
+      )
+      scale(1.0);
+  }
+  50.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.45 + var(--confetti-fly) * 0.0),
+        33.75vh,
+        0
+      )
+      scale(1.0);
+  }
+  55.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.501 + var(--confetti-fly) * 0.0),
+        37.54vh,
+        0
+      )
+      scale(1.0);
+  }
+  60.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.552 + var(--confetti-fly) * 0.0),
+        41.4vh,
+        0
+      )
+      scale(1.0);
+  }
+  65.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.605 + var(--confetti-fly) * 0.0),
+        45.34vh,
+        0
+      )
+      scale(1.0);
+  }
+  70.0% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.658 + var(--confetti-fly) * 0.0),
+        49.35vh,
+        0
+      )
+      scale(1.0);
+  }
+  70.8% {
+    opacity: 1.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.667 + var(--confetti-fly) * 0.0),
+        50.0vh,
+        0
+      )
+      scale(1.0);
+  }
+  75.0% {
+    opacity: 0.949;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.713 + var(--confetti-fly) * 0.019),
+        53.44vh,
+        0
+      )
+      scale(0.981);
+  }
+  80.0% {
+    opacity: 0.832;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.768 + var(--confetti-fly) * 0.092),
+        57.6vh,
+        0
+      )
+      scale(0.908);
+  }
+  85.0% {
+    opacity: 0.674;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.825 + var(--confetti-fly) * 0.224),
+        61.84vh,
+        0
+      )
+      scale(0.776);
+  }
+  90.0% {
+    opacity: 0.481;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.882 + var(--confetti-fly) * 0.417),
+        66.15vh,
+        0
+      )
+      scale(0.583);
+  }
+  95.0% {
+    opacity: 0.255;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 0.94 + var(--confetti-fly) * 0.675),
+        70.54vh,
+        0
+      )
+      scale(0.325);
+  }
+  100.0% {
+    opacity: 0.0;
+    transform: translate3d(
+        calc(var(--confetti-drift) * 1.0 + var(--confetti-fly) * 1.0),
+        75.0vh,
+        0
+      )
+      scale(0.0);
+  }
+}
+
+/* 좌우로 살랑살랑 흔들리며 진자처럼 기울어진다. 조각마다 박자와 시작 시점이 달라서 따로 논다 */
+@keyframes project-confetti-sway {
+  from {
+    transform: translateX(calc(var(--confetti-sway) * -1)) rotate(calc(var(--confetti-tilt) * -1));
+  }
+  to {
+    transform: translateX(var(--confetti-sway)) rotate(var(--confetti-tilt));
+  }
+}
+
+/* 종이 한 장이 팔랑팔랑 뒤집힌다. 뒷면이 보일 때는 살짝 어두워진다 */
+@keyframes project-confetti-flip {
+  0% {
+    transform: perspective(300px) rotate3d(var(--flip-x), var(--flip-y), 0.3, 0deg);
+    filter: brightness(1.05);
+  }
+  50% {
+    transform: perspective(300px) rotate3d(var(--flip-x), var(--flip-y), 0.3, 180deg);
+    filter: brightness(0.85);
   }
   100% {
-    opacity: 0;
-    transform: translate(
-        calc(-50% + var(--confetti-x)),
-        calc(-50% + var(--confetti-y))
-      )
-      rotate(var(--confetti-rotation));
+    transform: perspective(300px) rotate3d(var(--flip-x), var(--flip-y), 0.3, 360deg);
+    filter: brightness(1.05);
   }
 }
 
@@ -87,8 +322,8 @@ textarea {
     opacity: 0;
     transform: translateY(-4px) scale(0.9);
   }
-  15%,
-  75% {
+  6%,
+  90% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }

@@ -38,11 +38,7 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!project) notFound();
 
   return (
-    <div className="relative flex flex-col gap-6">
-      <ProjectCompletionCelebration
-        doneCount={project.doneCount}
-        taskCount={project.taskCount}
-      />
+    <div className="flex flex-col gap-6">
       <section className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-bold text-title">{project.title}</h1>
@@ -59,15 +55,22 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
         <ProjectActions project={project} />
       </section>
 
+      {/* 완료 문구는 퍼센트 아래 줄 오른쪽에 뜨고, 종이 조각은 화면 전체에 떨어진다 */}
       <section className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="font-semibold text-zinc-800">프로젝트 진행률</span>
           <span className="font-semibold text-zinc-900">{project.progress}%</span>
         </div>
         <ProgressBar value={project.progress} />
-        <p className="mt-2 text-xs text-zinc-500">
-          {project.doneCount} / {project.taskCount}개 완료
-        </p>
+        <div className="mt-2 flex min-h-6 items-center justify-between gap-2">
+          <p className="text-xs text-zinc-500">
+            {project.doneCount} / {project.taskCount}개 완료
+          </p>
+          <ProjectCompletionCelebration
+            doneCount={project.doneCount}
+            taskCount={project.taskCount}
+          />
+        </div>
       </section>
 
       <section>
