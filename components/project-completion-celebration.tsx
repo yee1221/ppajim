@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 
 const CONFETTI = Array.from({ length: 24 }, (_, index) => {
   const angle = (index / 24) * Math.PI * 2;
@@ -55,20 +55,21 @@ export function ProjectCompletionCelebration({
   if (!showing) return null;
 
   return (
-    <div
-      key={burst}
-      role="status"
-      aria-live="polite"
-      className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-xl"
-    >
+    <Fragment key={burst}>
       <span
+        role="status"
+        aria-live="polite"
         className="project-celebration-message"
         // 문구 애니메이션이 끝나면 폭죽도 함께 치운다
         onAnimationEnd={() => setShowing(false)}
       >
         모든 업무 완료!
       </span>
-      <span aria-hidden="true">
+      {/* 폭죽은 가장 가까운 relative 부모(진행률 카드) 전체를 덮고 터진다 */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-xl"
+      >
         {CONFETTI.map((particle, index) => (
           <span
             key={index}
@@ -85,6 +86,6 @@ export function ProjectCompletionCelebration({
           />
         ))}
       </span>
-    </div>
+    </Fragment>
   );
 }
