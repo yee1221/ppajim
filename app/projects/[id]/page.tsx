@@ -55,8 +55,8 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
         <ProjectActions project={project} />
       </section>
 
-      {/* 폭죽은 이 진행률 카드 안에서 터지고, 완료 문구는 퍼센트 아래 줄 오른쪽에 뜬다 */}
-      <section className="relative min-w-0 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
+      {/* 완료 문구는 퍼센트 아래 줄 오른쪽에 뜨고, 종이 조각은 화면 전체에 떨어진다 */}
+      <section className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="font-semibold text-zinc-800">프로젝트 진행률</span>
           <span className="font-semibold text-zinc-900">{project.progress}%</span>

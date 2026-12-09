@@ -39,13 +39,19 @@ textarea {
 
 .project-confetti {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: -16px;
   width: 7px;
-  height: 11px;
+  height: 13px;
   border-radius: 2px;
   opacity: 0;
-  animation: project-firework 1.6s cubic-bezier(0.16, 0.7, 0.3, 1) var(--confetti-delay) both;
+  animation: project-confetti-fall var(--confetti-duration) cubic-bezier(0.25, 0.6, 0.45, 1)
+    var(--confetti-delay) both;
+}
+
+.project-confetti-round {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
 }
 
 .project-celebration-message {
@@ -58,25 +64,23 @@ textarea {
   color: #047857;
   font-size: 0.75rem;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 10%);
-  animation: project-celebration-pop 2.6s ease-out both;
+  animation: project-celebration-pop 4s ease-out both;
 }
 
-@keyframes project-firework {
+@keyframes project-confetti-fall {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.25) rotate(0deg);
+    transform: translate3d(0, 0, 0) rotate3d(1, 1, 0, 0deg);
   }
-  12% {
+  8% {
+    opacity: 1;
+  }
+  80% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(
-        calc(-50% + var(--confetti-x)),
-        calc(-50% + var(--confetti-y))
-      )
-      rotate(var(--confetti-rotation));
+    transform: translate3d(var(--confetti-drift), 100vh, 0) rotate3d(1, 1, 0, var(--confetti-spin));
   }
 }
 
@@ -86,8 +90,8 @@ textarea {
     opacity: 0;
     transform: translateY(-4px) scale(0.9);
   }
-  15%,
-  75% {
+  10%,
+  85% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }

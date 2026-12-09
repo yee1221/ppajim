@@ -2,24 +2,31 @@
 
 import { Fragment, useState, type CSSProperties } from "react";
 
-const CONFETTI = Array.from({ length: 24 }, (_, index) => {
-  const angle = (index / 24) * Math.PI * 2;
-  const distance = 55 + (index % 3) * 20;
-  const colors = ["#e0401c", "#f4b400", "#39a96b", "#5b8def", "#d45caa"];
+// 앱 색깔만 쓴다: 브랜드 주황빨강, 연한 주황, 제목 회청색, 연한 회청색
+const COLORS = ["#e0401c", "#f39a7c", "#4b6685", "#a9bbd0"];
+const PIECE_COUNT = 44;
 
-  return {
-    x: `${Math.cos(angle) * distance}px`,
-    y: `${Math.sin(angle) * distance}px`,
-    rotation: `${index * 113}deg`,
-    delay: `${(index % 6) * 25}ms`,
-    color: colors[index % colors.length],
-  };
-});
+// 매번 같은 모양이 나오도록 Math.random 대신 정해진 규칙으로 흩뿌린다
+const spread = (index: number, salt: number) => {
+  const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
+  return value - Math.floor(value);
+};
+
+const CONFETTI = Array.from({ length: PIECE_COUNT }, (_, index) => ({
+  left: `${(index / PIECE_COUNT) * 100 + spread(index, 1) * (100 / PIECE_COUNT)}%`,
+  drift: `${(spread(index, 2) - 0.5) * 160}px`,
+  spin: `${360 + spread(index, 3) * 540}deg`,
+  duration: `${2200 + spread(index, 4) * 1000}ms`,
+  delay: `${spread(index, 5) * 700}ms`,
+  // 길쭉한 종이 조각과 작은 동그라미를 섞는다
+  round: index % 4 === 0,
+  color: COLORS[index % COLORS.length],
+}));
 
 type ConfettiStyle = CSSProperties & {
-  "--confetti-x": string;
-  "--confetti-y": string;
-  "--confetti-rotation": string;
+  "--confetti-drift": string;
+  "--confetti-spin": string;
+  "--confetti-duration": string;
   "--confetti-delay": string;
 };
 
@@ -60,27 +67,25 @@ export function ProjectCompletionCelebration({
         role="status"
         aria-live="polite"
         className="project-celebration-message"
-        // 문구 애니메이션이 끝나면 폭죽도 함께 치운다
+        // 문구 애니메이션(조각이 다 떨어진 뒤 끝남)이 끝나면 폭죽도 함께 치운다
         onAnimationEnd={() => setShowing(false)}
       >
         모든 업무 완료!
       </span>
-      {/* 폭죽은 가장 가까운 relative 부모(진행률 카드) 전체를 덮고 터진다 */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-xl"
-      >
-        {CONFETTI.map((particle, index) => (
+      {/* 종이 조각은 화면 맨 위에서 살랑살랑 떨어진다 */}
+      <span aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+        {CONFETTI.map((piece, index) => (
           <span
             key={index}
-            className="project-confetti"
+            className={`project-confetti ${piece.round ? "project-confetti-round" : ""}`}
             style={
               {
-                "--confetti-x": particle.x,
-                "--confetti-y": particle.y,
-                "--confetti-rotation": particle.rotation,
-                "--confetti-delay": particle.delay,
-                backgroundColor: particle.color,
+                left: piece.left,
+                backgroundColor: piece.color,
+                "--confetti-drift": piece.drift,
+                "--confetti-spin": piece.spin,
+                "--confetti-duration": piece.duration,
+                "--confetti-delay": piece.delay,
               } as ConfettiStyle
             }
           />
