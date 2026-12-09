@@ -12,19 +12,31 @@ const spread = (index: number, salt: number) => {
   return value - Math.floor(value);
 };
 
-const CONFETTI = Array.from({ length: PIECE_COUNT }, (_, index) => ({
-  left: `${(index / PIECE_COUNT) * 100 + spread(index, 1) * (100 / PIECE_COUNT)}%`,
-  drift: `${(spread(index, 2) - 0.5) * 160}px`,
-  spin: `${360 + spread(index, 3) * 540}deg`,
-  duration: `${2200 + spread(index, 4) * 1000}ms`,
-  delay: `${spread(index, 5) * 700}ms`,
-  // 길쭉한 종이 조각과 작은 동그라미를 섞는다
-  round: index % 4 === 0,
-  color: COLORS[index % COLORS.length],
-}));
+const CONFETTI = Array.from({ length: PIECE_COUNT }, (_, index) => {
+  const drift = (spread(index, 2) - 0.5) * 160;
+  return {
+    left: `${(index / PIECE_COUNT) * 100 + spread(index, 1) * (100 / PIECE_COUNT)}%`,
+    // 떨어지면서 옆으로 조금씩 흘러가는 거리
+    drift: `${drift}px`,
+    // 좌우로 살랑살랑 흔들리는 폭
+    sway: `${(14 + spread(index, 6) * 16) * (index % 2 === 0 ? 1 : -1)}px`,
+    // 사라질 때 흘러가던 쪽으로 휙 날아가는 거리
+    fly: `${(60 + spread(index, 7) * 70) * (drift >= 0 ? 1 : -1)}px`,
+    spin: `${360 + spread(index, 3) * 540}deg`,
+    // 75vh까지 2.2~2.8초에 떨어진다
+    duration: `${2200 + spread(index, 4) * 600}ms`,
+    // 시작 시점을 넓게 흩어서 한 줄로 몰려 떨어지지 않게 한다
+    delay: `${spread(index, 5) * 900}ms`,
+    // 길쭉한 종이 조각과 작은 동그라미를 섞는다
+    round: index % 4 === 0,
+    color: COLORS[index % COLORS.length],
+  };
+});
 
 type ConfettiStyle = CSSProperties & {
   "--confetti-drift": string;
+  "--confetti-sway": string;
+  "--confetti-fly": string;
   "--confetti-spin": string;
   "--confetti-duration": string;
   "--confetti-delay": string;
@@ -73,7 +85,7 @@ export function ProjectCompletionCelebration({
         모든 업무 완료!
       </span>
       {/* 종이 조각은 화면 맨 위에서 살랑살랑 떨어진다 */}
-      <span aria-hidden="true" className="project-confetti-layer pointer-events-none fixed inset-0 z-50 overflow-hidden">
+      <span aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
         {CONFETTI.map((piece, index) => (
           <span
             key={index}
@@ -83,6 +95,8 @@ export function ProjectCompletionCelebration({
                 left: piece.left,
                 backgroundColor: piece.color,
                 "--confetti-drift": piece.drift,
+                "--confetti-sway": piece.sway,
+                "--confetti-fly": piece.fly,
                 "--confetti-spin": piece.spin,
                 "--confetti-duration": piece.duration,
                 "--confetti-delay": piece.delay,
