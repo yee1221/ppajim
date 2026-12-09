@@ -332,6 +332,13 @@ test("프로젝트 추가 → 업무 추가 → 완료 체크 → 삭제", async
   await expect(done).toBeChecked();
   await expect(progress).toContainText("100%");
   await expect(page.getByRole("combobox", { name: "포스터 출력 진행 상태" })).toHaveValue("done");
+  await expect(page.getByRole("status").filter({ hasText: "모든 업무 완료!" })).toBeVisible();
+
+  await page.goto("/");
+  const completedProject = page.getByRole("main").getByRole("link", { name: new RegExp(title) });
+  await expect(completedProject).toBeVisible();
+  await expect(completedProject).toContainText("1 / 1개 완료");
+  await expect(page.getByRole("status").filter({ hasText: "모든 업무 완료!" })).toBeVisible();
 
   await openMenuLink(page, "완료된 프로젝트");
   await expect(page.getByRole("heading", { name: "완료된 프로젝트" })).toBeVisible();

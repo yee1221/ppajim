@@ -9,6 +9,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { ProjectActions } from "@/components/project-actions";
 import { DueBadge } from "@/components/badges";
 import { formatDueDate } from "@/lib/due-date";
+import { ProjectCompletionCelebration } from "@/components/project-completion-celebration";
 
 export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   return (
@@ -37,7 +38,11 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!project) notFound();
 
   return (
-    <>
+    <div className="relative flex flex-col gap-6">
+      <ProjectCompletionCelebration
+        doneCount={project.doneCount}
+        taskCount={project.taskCount}
+      />
       <section className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-bold text-title">{project.title}</h1>
@@ -82,6 +87,6 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
           </ul>
         )}
       </section>
-    </>
+    </div>
   );
 }
