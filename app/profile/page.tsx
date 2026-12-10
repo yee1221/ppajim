@@ -10,15 +10,15 @@ import { ProfileCodeBox } from "@/components/profile-code-box";
 export default function ProfilePage() {
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/" className="text-sm text-zinc-500 hover:text-brand">
+      <Link href="/" className="text-sm text-zinc-200 hover:text-brand">
         ← 프로젝트 목록
       </Link>
       <div>
-        <p className="text-xs font-semibold tracking-wider text-zinc-500">MY PROFILE</p>
+        <p className="text-xs font-semibold tracking-wider text-zinc-300">MY PROFILE</p>
         <h1 className="mt-1 text-2xl font-bold text-title">내 프로필</h1>
       </div>
       {/* 쿠키(이 기기의 프로필)는 요청 때 읽으므로 Suspense 안에서 읽는다 (cacheComponents) */}
-      <Suspense fallback={<p className="text-sm text-zinc-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="text-sm text-zinc-300">불러오는 중…</p>}>
         <ProfileContent />
       </Suspense>
     </div>

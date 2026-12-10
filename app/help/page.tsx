@@ -3,7 +3,7 @@ export default function HelpPage() {
     <article className="mx-auto flex max-w-3xl flex-col gap-6">
       <header>
         <h1 className="text-2xl font-bold text-title">서비스 이용 안내</h1>
-        <p className="mt-1 text-sm text-zinc-500">빠짐표로 프로젝트와 업무를 간단히 정리해 보세요.</p>
+        <p className="mt-1 text-sm text-zinc-200">빠짐표로 프로젝트와 업무를 간단히 정리해 보세요.</p>
       </header>
 
       <section className="rounded-xl border border-zinc-200 bg-white p-5">
@@ -26,7 +26,7 @@ export default function HelpPage() {
         </ol>
       </section>
 
-      <p className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-title">
+      <p className="rounded-xl border border-brand/20 bg-brand-soft p-4 text-sm leading-6 text-brand-ink">
         로그인 대신 <strong>프로필 코드</strong>로 각자의 데이터를 나눠요. 내 프로젝트는 나만 볼 수 있고, 다른 기기에서 같은 코드를 입력하면 같은 데이터를 이어서 쓸 수 있어요.
         코드는 &ldquo;내 프로필&rdquo;에서 확인할 수 있으니 잊어버리지 않게 꼭 따로 적어 두세요.
       </p>

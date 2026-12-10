@@ -54,14 +54,14 @@ export function OpenProfileForm({ confirmSwitch = false }: OpenProfileFormProps)
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-brand">
+          <p role="alert" className="text-sm text-brand-ink">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand disabled:opacity-60"
+          className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand-ink disabled:opacity-60"
         >
           {checking ? "확인 중…" : pending ? "여는 중…" : "열기"}
         </button>

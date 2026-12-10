@@ -27,7 +27,7 @@ export function ProjectGrid({ projects }: { projects: (Project & ProjectSummary)
               {project.description && (
                 <p className="mt-1 line-clamp-2 break-words text-sm text-zinc-500">{project.description}</p>
               )}
-              <p className={`mt-2 break-words text-xs ${project.imminent ? "font-semibold text-red-600" : "text-zinc-500"}`}>
+              <p className={`mt-2 break-words text-xs ${project.imminent ? "font-semibold text-brand-ink" : "text-zinc-500"}`}>
                 {project.dueDate ? `마감 ${formatDueDate(project.dueDate)}` : "마감일 없음"}
               </p>
             </div>

@@ -19,14 +19,14 @@ export function ProjectActions({ project }: ProjectActionsProps) {
       <button
         type="button"
         onClick={() => setOpen("edit")}
-        className="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:border-brand hover:text-brand"
+        className="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:border-brand hover:text-brand-ink"
       >
         수정
       </button>
       <button
         type="button"
         onClick={() => setOpen("delete")}
-        className="min-h-11 rounded-lg px-3 text-sm font-medium text-zinc-500 hover:bg-red-50 hover:text-red-600"
+        className="min-h-11 rounded-lg px-3 text-sm font-medium text-zinc-500 hover:bg-brand-soft hover:text-brand-ink"
       >
         삭제
       </button>

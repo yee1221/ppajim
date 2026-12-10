@@ -20,8 +20,8 @@ const SELECT =
 
 const STATUS_SELECT_STYLE: Record<TaskStatus, string> = {
   todo: "bg-zinc-50 text-zinc-600 border-zinc-200",
-  in_progress: "bg-brand-soft text-brand border-brand/30",
-  done: "bg-emerald-50 text-emerald-600 border-emerald-200",
+  in_progress: "bg-brand-soft text-brand-ink border-brand/30",
+  done: "bg-brand-soft text-brand-ink border-brand/30",
 };
 
 /** 업무 한 줄: 완료 체크박스, 업무명·설명, 긴급도·진행 상태 드롭다운, 수정·삭제 */
@@ -103,7 +103,7 @@ export function TaskItem({ task }: { task: Task }) {
             type="button"
             onClick={() => setOpen("delete")}
             aria-label={`${task.title} 삭제`}
-            className="min-h-11 rounded-md px-2 text-xs text-zinc-500 hover:bg-red-50 hover:text-red-600"
+            className="min-h-11 rounded-md px-2 text-xs text-zinc-500 hover:bg-brand-soft hover:text-brand-ink"
           >
             삭제
           </button>
@@ -111,7 +111,7 @@ export function TaskItem({ task }: { task: Task }) {
       </div>
 
       {error && (
-        <p role="alert" className="mt-2 text-xs text-brand">
+        <p role="alert" className="mt-2 text-xs text-brand-ink">
           {error}
         </p>
       )}

@@ -10,7 +10,7 @@ export async function HeaderProfileLink() {
   return (
     <Link
       href="/profile"
-      className="flex min-w-0 items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-brand"
+      className="flex min-w-0 items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-brand-ink"
     >
       {nickname && <span className="truncate">{nickname}님 ·</span>}
       <span className="shrink-0">내 프로필</span>

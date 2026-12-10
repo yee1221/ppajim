@@ -33,7 +33,7 @@ export function NicknameForm({ nickname }: { nickname: string | null }) {
         </div>
       </label>
       {state && !state.ok && (
-        <p role="alert" className="text-sm text-brand">
+        <p role="alert" className="text-sm text-brand-ink">
           {state.error}
         </p>
       )}

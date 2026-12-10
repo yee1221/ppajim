@@ -39,7 +39,7 @@ export function ConfirmDialog({
     <Modal title={title} onClose={onClose}>
       <p className="whitespace-pre-line text-sm text-zinc-600">{message}</p>
       {error && (
-        <p role="alert" className="mt-3 text-sm text-brand">
+        <p role="alert" className="mt-3 text-sm text-brand-ink">
           {error}
         </p>
       )}
@@ -57,7 +57,7 @@ export function ConfirmDialog({
           disabled={pending}
           autoFocus
           className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
-            danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:bg-brand-dark"
+            danger ? "bg-brand-dark hover:bg-brand-ink" : "bg-brand hover:bg-brand-dark"
           }`}
         >
           {pending ? pendingLabel : confirmLabel}

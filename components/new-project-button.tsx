@@ -24,7 +24,7 @@ export function NewProjectButton({
         onClick={() => setOpen(true)}
         className={
           className ??
-          "min-h-11 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand"
+          "min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
         }
       >
         {children ?? "+ 새 프로젝트"}

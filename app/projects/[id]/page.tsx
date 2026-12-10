@@ -14,11 +14,11 @@ import { ProjectCompletionCelebration } from "@/components/project-completion-ce
 export default function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/" className="inline-flex min-h-11 items-center text-sm text-zinc-500 hover:text-brand">
+      <Link href="/" className="inline-flex min-h-11 items-center text-sm text-zinc-200 hover:text-brand">
         ← 프로젝트 목록
       </Link>
       {/* 주소(params), 쿠키, DB는 요청 때 읽으므로 Suspense 안에서 읽는다 (cacheComponents) */}
-      <Suspense fallback={<p className="text-sm text-zinc-400">불러오는 중…</p>}>
+      <Suspense fallback={<p className="text-sm text-zinc-300">불러오는 중…</p>}>
         <ProjectDetail params={params} />
       </Suspense>
     </div>
@@ -47,13 +47,13 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
         <div className="min-w-0">
           <h1 className="break-words text-2xl font-bold text-title">{project.title}</h1>
           {project.dueDate && (
-            <p className="mt-1 flex items-center gap-2 text-sm text-zinc-600">
+            <p className="mt-1 flex items-center gap-2 text-sm text-zinc-200">
               마감 {formatDueDate(project.dueDate)}
               <DueBadge daysLeft={project.daysLeft} imminent={project.imminent} />
             </p>
           )}
           {project.description && (
-            <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-500">{project.description}</p>
+            <p className="mt-1 whitespace-pre-line break-words text-sm text-zinc-300">{project.description}</p>
           )}
         </div>
         <ProjectActions project={project} />
@@ -72,7 +72,7 @@ async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-zinc-900">업무 목록</h2>
+          <h2 className="text-lg font-semibold text-white">업무 목록</h2>
           <AddTaskButton projectId={project.id} />
         </div>
         {project.tasks.length === 0 ? (

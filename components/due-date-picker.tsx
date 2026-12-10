@@ -52,7 +52,7 @@ export function DueDatePicker({ name, defaultValue }: DueDatePickerProps) {
               className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                 selected
                   ? "border-brand bg-brand text-white"
-                  : "border-zinc-300 bg-white text-zinc-700 hover:border-brand hover:text-brand"
+                  : "border-zinc-300 bg-white text-zinc-700 hover:border-brand hover:text-brand-ink"
               }`}
             >
               {label}
@@ -72,7 +72,7 @@ export function DueDatePicker({ name, defaultValue }: DueDatePickerProps) {
             {value ? formatDueDate(value) : "달력에서 고르기"}
           </span>
           {value && (
-            <span className="shrink-0 text-xs font-semibold text-brand">{dueLabel(daysUntil(today, value))}</span>
+            <span className="shrink-0 text-xs font-semibold text-brand-ink">{dueLabel(daysUntil(today, value))}</span>
           )}
         </button>
         {value && (
@@ -132,7 +132,7 @@ function Calendar({ month, today, value, onMonth, onPick }: CalendarProps) {
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs">
         {WEEKDAYS.map((day, i) => (
-          <span key={day} className={`py-1 font-medium ${i === 0 ? "text-red-500" : i === 6 ? "text-blue-500" : "text-zinc-400"}`}>
+          <span key={day} className={`py-1 font-medium ${i === 0 ? "text-brand-ink" : i === 6 ? "text-brand" : "text-zinc-400"}`}>
             {day}
           </span>
         ))}
@@ -155,7 +155,7 @@ function Calendar({ month, today, value, onMonth, onPick }: CalendarProps) {
                 selected
                   ? "bg-brand font-semibold text-white"
                   : `hover:bg-brand-soft ${isToday ? "font-bold ring-1 ring-brand" : ""} ${
-                      past ? "text-zinc-300" : weekday === 0 ? "text-red-500" : weekday === 6 ? "text-blue-500" : "text-zinc-800"
+                      past ? "text-zinc-300" : weekday === 0 ? "text-brand-ink" : weekday === 6 ? "text-brand" : "text-zinc-800"
                     }`
               }`}
             >

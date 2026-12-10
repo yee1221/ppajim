@@ -13,7 +13,7 @@ export function LeaveDeviceButton() {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="self-start rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-800 hover:border-red-600 hover:text-red-600"
+        className="self-start rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-800 hover:border-brand-dark hover:text-brand-ink"
       >
         이 기기에서 나가기
       </button>

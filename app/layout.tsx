@@ -15,10 +15,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
-      <body className="min-h-full bg-zinc-50">
+      <body className="app-background min-h-full">
         <Suspense
           fallback={
-            <div className="min-h-screen bg-zinc-50 px-4 pt-20 text-sm text-zinc-400 sm:px-6 md:pl-[264px] md:pt-8">
+            <div className="app-background min-h-screen px-4 pt-20 text-sm text-zinc-400 sm:px-6 md:pl-[264px] md:pt-8">
               불러오는 중…
             </div>
           }
@@ -48,17 +48,17 @@ async function AppLayout({ children }: { children: ReactNode }) {
 
 function StartLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b border-zinc-200 bg-white">
+    <div className="app-background flex min-h-screen flex-col">
+      <header className="bg-white">
         <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="text-xl font-extrabold tracking-tight text-title">
+          <Link href="/" className="text-xl font-extrabold tracking-tight text-brand">
             빠짐표
           </Link>
           <HeaderTagline />
         </div>
       </header>
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">{children}</main>
-      <footer className="py-6 text-center text-xs text-zinc-400">빠짐표 · 과제와 프로젝트 마감 관리</footer>
+      <footer className="py-6 text-center text-xs text-zinc-300">빠짐표 · 과제와 프로젝트 마감 관리</footer>
     </div>
   );
 }

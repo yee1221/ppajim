@@ -52,7 +52,7 @@ export function ProjectFormModal({ heading, action, initial, onClose }: ProjectF
         <DueDatePicker name="dueDate" defaultValue={initial?.dueDate ?? null} />
 
         {state && !state.ok && (
-          <p role="alert" className="text-sm text-brand">
+          <p role="alert" className="text-sm text-brand-ink">
             {state.error}
           </p>
         )}

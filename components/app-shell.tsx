@@ -76,14 +76,14 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
 
   const menuItemClass = (active: boolean) =>
     `flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors ${
-      active ? "bg-[#edf3f8] text-title" : "text-zinc-600 hover:bg-zinc-100 hover:text-title"
+      active ? "bg-brand-soft text-brand-ink" : "text-zinc-600 hover:bg-brand-soft/70 hover:text-brand-ink"
     } ${collapsed ? "md:justify-center md:px-0" : ""}`;
 
   const closeMobileMenu = () => setMobileOpen(false);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-zinc-50">
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-zinc-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+    <div className="app-background min-h-screen overflow-x-hidden">
+      <header className="fixed inset-x-0 top-0 z-40 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
         <div className="flex h-14 items-center justify-between gap-2 px-3">
           <button
             type="button"
@@ -95,16 +95,9 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
           >
             <Icon name="menu" />
           </button>
-          <Link href="/" onClick={closeMobileMenu} className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight text-title">
+          <Link href="/" onClick={closeMobileMenu} className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight text-brand">
             빠짐표
           </Link>
-          <NewProjectButton
-            ariaLabel="+ 새 프로젝트"
-            className="min-h-11 shrink-0 rounded-lg bg-title px-3 text-sm font-semibold text-white hover:bg-[#3c526b]"
-          >
-            <span className="sm:hidden">+ 추가</span>
-            <span className="hidden sm:inline">+ 새 프로젝트</span>
-          </NewProjectButton>
         </div>
       </header>
 
@@ -125,7 +118,7 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
         } ${collapsed ? "md:w-[76px]" : "md:w-[248px]"}`}
       >
         <div className={`hidden h-16 shrink-0 items-center border-b border-zinc-100 px-4 md:flex ${collapsed ? "md:justify-center md:px-2" : "justify-between"}`}>
-          <Link href="/" title="대시보드" className={`truncate text-xl font-extrabold tracking-tight text-title ${collapsed ? "md:hidden" : ""}`}>
+          <Link href="/" title="대시보드" className={`truncate text-xl font-extrabold tracking-tight text-brand ${collapsed ? "md:hidden" : ""}`}>
             빠짐표
           </Link>
           <button
@@ -134,7 +127,7 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
             aria-expanded={!collapsed}
             aria-controls="app-sidebar"
             onClick={() => setCollapsed((value) => !value)}
-            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-title"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-brand-ink"
           >
             <Icon name="menu" />
           </button>
@@ -142,7 +135,7 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
 
         <div className={`shrink-0 p-3 ${collapsed ? "md:px-2" : ""}`}>
           <NewProjectButton
-            className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-title px-3 text-sm font-semibold text-white transition-colors hover:bg-[#3c526b] ${
+            className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark ${
               collapsed ? "md:px-0" : ""
             }`}
           >
@@ -236,7 +229,7 @@ export function AppShell({ projects, children, profileLink }: AppShellProps) {
         <main className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-[1440px] px-4 pb-8 pt-[calc(3.5rem+env(safe-area-inset-top)+1.5rem)] sm:px-6 md:min-h-screen md:px-8 md:py-8">
           {children}
         </main>
-        <footer className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-zinc-400 md:py-6">
+        <footer className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-zinc-300 md:py-6">
           빠짐표 · 과제와 프로젝트 마감 관리
         </footer>
       </div>

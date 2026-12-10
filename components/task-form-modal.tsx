@@ -80,7 +80,7 @@ export function TaskFormModal({ heading, action, initial, onClose }: TaskFormMod
         </div>
 
         {state && !state.ok && (
-          <p role="alert" className="text-sm text-brand">
+          <p role="alert" className="text-sm text-brand-ink">
             {state.error}
           </p>
         )}

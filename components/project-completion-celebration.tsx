@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 const CONFETTI = Array.from({ length: 24 }, (_, index) => {
   const angle = (index / 24) * Math.PI * 2;
   const distance = 55 + (index % 3) * 20;
-  const colors = ["#e0401c", "#f4b400", "#39a96b", "#5b8def", "#d45caa"];
+  const colors = ["#f65d4d", "#d94b3d", "#ff8978", "#b63d32", "#f99a83"];
 
   return {
     x: `${Math.cos(angle) * distance}px`,

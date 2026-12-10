@@ -14,9 +14,9 @@ export function StartScreen() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-6">
       <section className="text-center">
-        <p className="text-xs font-semibold tracking-wider text-zinc-500">빠짐표에 오신 걸 환영해요</p>
+        <p className="text-xs font-semibold tracking-wider text-zinc-300">빠짐표에 오신 걸 환영해요</p>
         <h1 className="mt-2 text-2xl font-bold text-title">빠진 것 없이, 제출 전 마지막 체크</h1>
-        <p className="mt-2 text-sm text-zinc-500">
+        <p className="mt-2 text-sm text-zinc-200">
           여러 과제와 프로젝트의 업무를 나눠 관리하고, 진행 상황과 긴급한 일을 한눈에 확인하세요.
         </p>
       </section>
@@ -34,7 +34,7 @@ export function StartScreen() {
           </button>
         </form>
         {startState && !startState.ok && (
-          <p role="alert" className="text-sm text-brand">
+          <p role="alert" className="text-sm text-brand-ink">
             {startState.error}
           </p>
         )}

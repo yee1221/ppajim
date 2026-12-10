@@ -12,7 +12,7 @@ export function AddTaskButton({ projectId }: { projectId: number }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand"
+        className="min-h-11 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand-ink"
       >
         + 업무 추가
       </button>

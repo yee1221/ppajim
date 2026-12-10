@@ -13,7 +13,7 @@ const STATUS_TITLES: Record<ProjectStatus, string> = {
 
 export default function ProjectStatusPage({ params }: { params: Promise<{ status: string }> }) {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-400">불러오는 중…</p>}>
+    <Suspense fallback={<p className="text-sm text-zinc-300">불러오는 중…</p>}>
       <StatusProjects params={params} />
     </Suspense>
   );
@@ -33,7 +33,7 @@ async function StatusProjects({ params }: { params: Promise<{ status: string }> 
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="text-2xl font-bold text-title">{STATUS_TITLES[projectStatus]}</h1>
-        <p className="mt-1 text-sm text-zinc-500">업무 진행 상태를 기준으로 자동 분류한 프로젝트예요.</p>
+        <p className="mt-1 text-sm text-zinc-200">업무 진행 상태를 기준으로 자동 분류한 프로젝트예요.</p>
       </header>
       <ProjectGrid projects={projects} />
     </div>

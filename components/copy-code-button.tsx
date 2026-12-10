@@ -21,7 +21,7 @@ export function CopyCodeButton({ code, codeElementId }: { code: string; codeElem
     <button
       type="button"
       onClick={copy}
-      className="shrink-0 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand"
+      className="shrink-0 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-800 hover:border-brand hover:text-brand-ink"
     >
       {copied ? "복사했어요" : "복사"}
     </button>
